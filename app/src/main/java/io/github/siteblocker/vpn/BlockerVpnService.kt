@@ -20,15 +20,17 @@ import io.github.siteblocker.dns.Packets
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.io.FileDescriptor
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
-import java.net.InetAddress
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /**
  * Local DNS filter built on VpnService.
@@ -36,7 +38,7 @@ import java.util.concurrent.RejectedExecutionException
  * The VPN routes only a fake DNS server address (192.0.2.1, from the TEST-NET-1
  * documentation range) into the tun interface, so normal traffic never passes
  * through this app. Every DNS query is read from the tun, blocked domains get an
- * NXDOMAIN reply, and the rest are forwarded to a real resolver over a socket
+ * NXDOMAIN reply, and the rest are forwarded (see [Upstreams]) over a socket
  * that is protect()-ed so it bypasses the VPN.
  *
  * With bypass protection on, well-known public resolver addresses are routed in
@@ -55,15 +57,25 @@ class BlockerVpnService : VpnService() {
         private const val VPN_ADDRESS = "192.0.2.2"
         private const val DNS_ADDRESS = "192.0.2.1"
         private const val VPN_ADDRESS_V6 = "fd00:5b10:c4e2::2" // unique local address
-        private const val UPSTREAM_TIMEOUT_MS = 4000
-        private val UPSTREAMS: List<InetAddress> =
-            listOf("1.1.1.1", "8.8.8.8").map { InetAddress.getByName(it) }
+        /** Per resolver; the next one is tried after this. Resolvers answer in well under 100 ms. */
+        private const val UPSTREAM_TIMEOUT_MS = 2000
+        private const val MAX_FORWARD_THREADS = 8
+        private const val MAX_DNS_MESSAGE = 4096
 
         private val _running = MutableStateFlow(false)
         val running: StateFlow<Boolean> = _running.asStateFlow()
     }
 
-    private val executor: ExecutorService = Executors.newFixedThreadPool(8)
+    // Threads for forwarding allowed queries; they exit after 30 s idle, so none
+    // linger while the phone is quiet.
+    private val executor = ThreadPoolExecutor(
+        MAX_FORWARD_THREADS,
+        MAX_FORWARD_THREADS,
+        30,
+        TimeUnit.SECONDS,
+        LinkedBlockingQueue(256),
+    ).apply { allowCoreThreadTimeOut(true) }
+    private lateinit var upstreams: Upstreams
     private var session: Session? = null
     private val notifier by lazy { BlockNotifier(this) }
     private val sessions by lazy { SessionNotifier(this) }
@@ -71,6 +83,11 @@ class BlockerVpnService : VpnService() {
     private val expire = Runnable {
         // A session ran out: rebuilding the VPN charges it and flushes the DNS cache.
         if (session != null) startSession()
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        upstreams = Upstreams(this).also { it.start() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -104,6 +121,7 @@ class BlockerVpnService : VpnService() {
 
     override fun onDestroy() {
         stopSession()
+        upstreams.stop()
         executor.shutdownNow()
         super.onDestroy()
     }
@@ -133,8 +151,20 @@ class BlockerVpnService : VpnService() {
             stopSelf()
             return
         }
+        val next = try {
+            Session(iface)
+        } catch (e: ErrnoException) {
+            Log.e(TAG, "Failed to start reader", e)
+            try {
+                iface.close()
+            } catch (_: IOException) {
+            }
+            stopSession()
+            stopSelf()
+            return
+        }
         val previous = session
-        session = Session(iface).also { it.start() }
+        session = next.also { it.start() }
         previous?.stop()
         BlocklistStore.wantOn = true
         _running.value = true
@@ -160,6 +190,13 @@ class BlockerVpnService : VpnService() {
         }
     }
 
+    private fun closeQuietly(fd: FileDescriptor) {
+        try {
+            Os.close(fd)
+        } catch (_: ErrnoException) {
+        }
+    }
+
     /** One tun interface and the thread that reads from it. */
     private inner class Session(private val iface: ParcelFileDescriptor) {
         @Volatile
@@ -167,46 +204,70 @@ class BlockerVpnService : VpnService() {
         private val output = FileOutputStream(iface.fileDescriptor)
         private val thread = Thread({ loop() }, "dns-tun")
 
+        // Writing a byte here wakes the reader, so it can sleep in poll() with no
+        // timeout and use no CPU until a packet arrives or stop() is called.
+        private val wake: Array<FileDescriptor> = Os.pipe()
+
         fun start() = thread.start()
 
         fun stop() {
             active = false
             try {
-                thread.join(1500)
+                Os.write(wake[1], byteArrayOf(1), 0, 1)
+            } catch (_: ErrnoException) {
+            } catch (_: InterruptedIOException) {
+            }
+            try {
+                thread.join(500)
             } catch (_: InterruptedException) {
             }
             try {
                 iface.close()
             } catch (_: IOException) {
             }
+            closeQuietly(wake[0])
+            closeQuietly(wake[1])
         }
 
         private fun loop() {
             val fd = iface.fileDescriptor
             val input = FileInputStream(fd)
             val buffer = ByteArray(Short.MAX_VALUE.toInt())
-            val pollFd = StructPollfd().apply {
+            val tun = StructPollfd().apply {
                 this.fd = fd
                 events = OsConstants.POLLIN.toShort()
             }
+            val stopper = StructPollfd().apply {
+                this.fd = wake[0]
+                events = OsConstants.POLLIN.toShort()
+            }
+            val fds = arrayOf(tun, stopper)
             val errorMask = OsConstants.POLLERR or OsConstants.POLLHUP or OsConstants.POLLNVAL
 
             while (active) {
                 try {
-                    pollFd.revents = 0
-                    // Short timeout so stop() is noticed quickly.
-                    if (Os.poll(arrayOf(pollFd), 500) <= 0) continue
-                    val revents = pollFd.revents.toInt()
+                    tun.revents = 0
+                    stopper.revents = 0
+                    if (Os.poll(fds, -1) <= 0) continue
+                    if (stopper.revents.toInt() != 0 || !active) break
+                    val revents = tun.revents.toInt()
                     if ((revents and errorMask) != 0) break
                     if ((revents and OsConstants.POLLIN) == 0) continue
-                    val length = input.read(buffer)
-                    if (length > 0) handlePacket(buffer, length)
+                    // Drain everything that is queued before sleeping again.
+                    while (active) {
+                        val length = input.read(buffer)
+                        if (length <= 0) break
+                        handlePacket(buffer, length)
+                    }
                 } catch (e: ErrnoException) {
                     if (e.errno == OsConstants.EINTR || e.errno == OsConstants.EAGAIN) continue
                     Log.w(TAG, "tun poll failed", e)
                     break
                 } catch (e: IOException) {
+                    // EAGAIN from the non-blocking read means the queue is empty.
                     if (!active) break
+                    val cause = e.cause
+                    if (cause is ErrnoException && cause.errno == OsConstants.EAGAIN) continue
                     Log.w(TAG, "tun read failed", e)
                 }
             }
@@ -242,21 +303,31 @@ class BlockerVpnService : VpnService() {
         }
 
         private fun forward(query: DnsQuery) {
-            val response = ByteArray(4096)
-            for (server in UPSTREAMS) {
+            val response = ByteArray(MAX_DNS_MESSAGE)
+            for (server in upstreams.servers()) {
                 if (!active) return
                 try {
                     DatagramSocket().use { socket ->
                         protect(socket) // keep this socket outside the VPN
+                        // Connected: replies from any other address are discarded by the kernel.
+                        socket.connect(server, 53)
                         socket.soTimeout = UPSTREAM_TIMEOUT_MS
-                        socket.send(DatagramPacket(query.payload, query.payload.size, server, 53))
+                        socket.send(DatagramPacket(query.payload, query.payload.size))
                         val reply = DatagramPacket(response, response.size)
                         socket.receive(reply)
+                        // Ignore anything that isn't an answer to this query (same ID).
+                        if (reply.length < 12 ||
+                            response[0] != query.payload[0] || response[1] != query.payload[1]
+                        ) {
+                            throw IOException("mismatched reply")
+                        }
                         write(Packets.wrapResponse(query, response.copyOf(reply.length)))
                     }
                     return
                 } catch (e: IOException) {
                     Log.d(TAG, "upstream $server failed for ${query.domain}: ${e.message}")
+                } catch (e: SecurityException) {
+                    Log.d(TAG, "upstream $server refused: ${e.message}")
                 }
             }
         }

@@ -65,9 +65,6 @@ object BlocklistStore {
     /** The entry that covers [domain] directly or through a companion, or null if it isn't blocked. */
     fun matchingRule(domain: String): String? = Domains.matchingRule(domain, effective)
 
-    /** How many extra domains [rule] blocks when [blockRelated] is on. */
-    fun companionCount(rule: String): Int = Companions.of(rule).size
-
     fun setNotifyOnBlock(enabled: Boolean) = save(_notifyOnBlock, KEY_NOTIFY, enabled)
 
     fun setBlockRelated(enabled: Boolean) {

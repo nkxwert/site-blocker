@@ -18,7 +18,11 @@ android {
 
     buildTypes {
         release {
+            // Signed with the debug key so the small, fast build can be sideloaded
+            // for personal use. Use your own key before publishing it anywhere.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

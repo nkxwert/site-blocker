@@ -19,6 +19,7 @@ import io.github.siteblocker.BlockStat
 import io.github.siteblocker.BlocklistStore
 import io.github.siteblocker.Limits
 import io.github.siteblocker.Usage
+import io.github.siteblocker.dns.Companions
 import io.github.siteblocker.vpn.BlockerVpnService
 
 /** Snapshot of everything the screens show; kept apart from the stores so it can be faked. */
@@ -31,7 +32,8 @@ data class UiState(
     val blockRelated: Boolean,
     val blockBypass: Boolean,
     val privateDnsStrict: Boolean,
-    val companionCount: (String) -> Int = { 0 },
+    /** Number of related domains each entry also blocks; see [Companions]. */
+    val companions: Map<String, Int> = emptyMap(),
     /** Daily allowance in minutes for time-limited sites. */
     val limits: Map<String, Int> = emptyMap(),
     val usage: Map<String, Usage> = emptyMap(),
@@ -55,21 +57,24 @@ class UiActions(
     val onHoldSecondsChanged: (Int) -> Unit = {},
 )
 
-enum class Screen { Home, Settings }
+/** Screens in navigation order; going to a higher one slides forward. */
+enum class Screen { Home, Settings, Limits }
 
 /** Collects the live state from the stores and shows the app. */
 @Composable
 fun MainScreen(notificationsAllowed: Boolean, privateDnsStrict: Boolean, actions: UiActions) {
+    val domains = BlocklistStore.domains.collectAsState().value
+    val companions = remember(domains) { domains.associateWith { Companions.of(it).size } }
     val state = UiState(
         running = BlockerVpnService.running.collectAsState().value,
-        domains = BlocklistStore.domains.collectAsState().value,
+        domains = domains,
         stats = BlockEvents.stats.collectAsState().value,
         notifyOnBlock = BlocklistStore.notifyOnBlock.collectAsState().value,
         notificationsAllowed = notificationsAllowed,
         blockRelated = BlocklistStore.blockRelated.collectAsState().value,
         blockBypass = BlocklistStore.blockBypass.collectAsState().value,
         privateDnsStrict = privateDnsStrict,
-        companionCount = BlocklistStore::companionCount,
+        companions = companions,
         limits = Limits.limits.collectAsState().value,
         usage = Limits.usage.collectAsState().value,
         holdSeconds = Limits.holdSeconds.collectAsState().value,
@@ -80,7 +85,9 @@ fun MainScreen(notificationsAllowed: Boolean, privateDnsStrict: Boolean, actions
 @Composable
 fun AppContent(state: UiState, actions: UiActions, start: Screen = Screen.Home, now: Long? = null) {
     var screen by rememberSaveable { mutableStateOf(start) }
-    BackHandler(enabled = screen != Screen.Home) { screen = Screen.Home }
+    BackHandler(enabled = screen != Screen.Home) {
+        screen = if (screen == Screen.Limits) Screen.Settings else Screen.Home
+    }
 
     // Anything that loosens protection goes through here and waits for a long hold.
     var pending by remember { mutableStateOf<Confirm?>(null) }
@@ -90,7 +97,7 @@ fun AppContent(state: UiState, actions: UiActions, start: Screen = Screen.Home, 
     AnimatedContent(
         targetState = screen,
         transitionSpec = {
-            val forward = targetState == Screen.Settings
+            val forward = targetState.ordinal > initialState.ordinal
             (slideInHorizontally { w -> if (forward) w / 4 else -w / 4 } + fadeIn()) togetherWith
                 (slideOutHorizontally { w -> if (forward) -w / 4 else w / 4 } + fadeOut())
         },
@@ -102,15 +109,22 @@ fun AppContent(state: UiState, actions: UiActions, start: Screen = Screen.Home, 
                 actions = actions,
                 onOpenSettings = { screen = Screen.Settings },
                 guard = guard,
-                now = now ?: rememberTickingNow(
-                    if (state.usage.values.any { it.openUntil > System.currentTimeMillis() }) 1_000 else 30_000,
-                ),
+                now = now ?: rememberTickingNow(),
             )
             Screen.Settings -> SettingsScreen(
                 state = state,
                 actions = actions,
                 onBack = { screen = Screen.Home },
+                onOpenLimits = { screen = Screen.Limits },
                 guard = guard,
+            )
+            Screen.Limits -> LimitsScreen(
+                state = state,
+                actions = actions,
+                onBack = { screen = Screen.Settings },
+                guard = guard,
+                // Tick every second only while a countdown is on screen.
+                now = now ?: rememberTickingNow(if (state.usage.values.any { it.openUntil > 0 }) 1_000 else 30_000),
             )
         }
     }

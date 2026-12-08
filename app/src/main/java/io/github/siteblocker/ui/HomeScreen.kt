@@ -40,8 +40,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,11 +52,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import io.github.siteblocker.Ledger
 import io.github.siteblocker.R
-import io.github.siteblocker.dns.Domains
-import java.time.Instant
-import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,12 +63,8 @@ fun HomeScreen(
     guard: (Confirm) -> Unit,
     now: Long,
 ) {
-    val today = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
-    val limited = state.limits.filterKeys { it in state.domains }.toSortedMap()
     val stopTitle = stringResource(R.string.confirm_stop_title)
     val stopMessage = stringResource(R.string.confirm_stop_message)
-    val openTitle = stringResource(R.string.confirm_open_title)
-    val res = LocalContext.current.resources
     val recent = state.stats.values
         .filter { it.rule in state.domains }
         .sortedByDescending { it.lastAt }
@@ -167,34 +159,8 @@ fun HomeScreen(
                     }
                 }
 
-                // Bottom: today's allowances, then what was stopped recently.
+                // Bottom: what was stopped recently.
                 Column(Modifier.fillMaxWidth()) {
-                    if (limited.isNotEmpty()) {
-                        SectionTitle(stringResource(R.string.allowance_title))
-                        Group {
-                            limited.entries.forEachIndexed { i, (rule, minutes) ->
-                                if (i > 0) RowDivider()
-                                val usage = Ledger.normalize(state.usage[rule], today, now)
-                                AllowanceRow(
-                                    rule = rule,
-                                    limitMinutes = minutes,
-                                    usage = usage,
-                                    now = now,
-                                    onOpen = {
-                                        val left = minutesUp(Ledger.remainingMs(usage, minutes * 60_000L, now))
-                                        guard(
-                                            Confirm(
-                                                openTitle.format(Domains.display(rule)),
-                                                res.getQuantityString(R.plurals.confirm_open_message, left, left),
-                                            ) { actions.onOpenSite(rule) },
-                                        )
-                                    },
-                                    onLock = { actions.onLockSite(rule) },
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                    }
                     if (recent.isNotEmpty()) {
                         SectionTitle(stringResource(R.string.recent_title))
                         Group {
@@ -221,30 +187,10 @@ private fun PowerButton(on: Boolean, onClick: () -> Unit) {
         label = "ring",
     )
 
-    // A slow ripple spreading out while blocking is on.
-    val pulse = rememberInfiniteTransition(label = "pulse")
-    val progress by pulse.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
-        label = "pulseProgress",
-    )
 
     val stateText = stringResource(if (on) R.string.status_on else R.string.status_off)
     Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
-        if (on) {
-            Box(
-                Modifier
-                    .size(196.dp)
-                    .graphicsLayer {
-                        val scale = 1f + 0.32f * progress
-                        scaleX = scale
-                        scaleY = scale
-                        alpha = 0.35f * (1f - progress)
-                    }
-                    .background(colors.primary, CircleShape),
-            )
-        }
+        if (on) Pulse(colors.primary)
         Box(
             Modifier
                 .size(224.dp)
@@ -272,4 +218,32 @@ private fun PowerButton(on: Boolean, onClick: () -> Unit) {
             }
         }
     }
+}
+
+/**
+ * A slow ripple spreading out while blocking is on. It lives in its own composable
+ * so the animation only runs while it is shown, and the per-frame value is read
+ * in the layer block, so each frame only redraws instead of recomposing.
+ */
+@Composable
+private fun Pulse(color: Color) {
+    val pulse = rememberInfiniteTransition(label = "pulse")
+    val progress = pulse.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
+        label = "pulseProgress",
+    )
+    Box(
+        Modifier
+            .size(196.dp)
+            .graphicsLayer {
+                val p = progress.value
+                val scale = 1f + 0.32f * p
+                scaleX = scale
+                scaleY = scale
+                alpha = 0.35f * (1f - p)
+            }
+            .background(color, CircleShape),
+    )
 }

@@ -13,8 +13,8 @@
 - **DNS 우회 막기**: 브라우저 보안 DNS(DoH) 제공자 이름과 Firefox canary 도메인에 NXDOMAIN 응답, 8.8.8.8·1.1.1.1 같은 공용 DNS 주소를 VPN으로 끌어와 53번 질의는 필터링하고 DoH/DoT TCP 연결은 즉시 RST
 - 비공개 DNS가 호스트 이름 모드면 경고와 설정 바로가기
 - 재부팅·앱 업데이트 후 자동으로 다시 켜짐
-- **사이트별 하루 허용 시간**: 평소엔 차단, 홈에서 "열기"를 누르면 오늘 남은 시간 동안만 열림. 시간이 끝나거나 잠그면 다시 차단, 자정에 초기화
-- **길게 눌러 확인**: 차단 끄기, 사이트 열기·삭제, 허용 시간 늘리기, 차단 강화 옵션 끄기, 누르는 시간 줄이기는 버튼을 N초(기본 30초, 끄기/10초/30초/1분/2분) 동안 계속 눌러야 실행. 손을 떼면 처음부터
+- **사이트별 하루 허용 시간** (설정 → 사이트별 하루 시간 제한): 평소엔 차단, "열기"를 누르면 오늘 남은 시간 동안만 열림. 시간이 끝나거나 잠그면 다시 차단, 자정에 초기화
+- **길게 눌러 확인**: 차단 끄기, 사이트 열기·삭제, 허용 시간 늘리기, 차단 강화 옵션 끄기, 누르는 시간 줄이기는 버튼을 N초(기본 30초, 끄기/10초/30초/1분/2분) 동안 계속 눌러야 실행. 누르는 동안 원이 줄어들고, 손을 떼면 처음부터
 - 한글 도메인(IDN) 지원
 - 목록을 바꾸면 즉시 반영 (VPN을 다시 만들어 시스템 DNS 캐시를 비움)
 - 차단되면 알림으로 "youtube.com 차단됨 · SiteBlocker가 차단함"을 알려줌 (끌 수 있음)
@@ -29,7 +29,8 @@
                         │
                  BlockerVpnService
                   ├─ 차단 목록에 있음 → NXDOMAIN 응답
-                  └─ 없음 → 1.1.1.1 / 8.8.8.8 로 전달 (protect된 소켓)
+                  └─ 없음 → 현재 네트워크(와이파이/통신사) DNS로 전달,
+                            실패하면 1.1.1.1 / 8.8.8.8 (protect된 소켓)
 ```
 
 - VPN에는 가짜 DNS 주소(192.0.2.1, 문서용 TEST-NET-1 대역) 하나만 라우팅합니다. 일반 트래픽은 VPN을 거치지 않아 속도와 배터리에 영향이 거의 없습니다.
@@ -56,8 +57,11 @@ DNS로는 브라우저에서 실제로 페이지를 보고 있는 시간을 알 
 
 ```bash
 ./gradlew testDebugUnitTest   # 단위 테스트
-./gradlew assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleDebug       # app/build/outputs/apk/debug/app-debug.apk (약 10 MB)
+./gradlew assembleRelease     # app/build/outputs/apk/release/app-release.apk (약 1.5 MB, 더 빠름)
 ```
+
+release 빌드는 개인 설치용으로 디버그 키로 서명됩니다. 배포하려면 자신의 키로 바꾸세요.
 
 GitHub에 푸시하면 Actions가 APK를 빌드해 아티팩트로 올립니다. `v0.1.0` 같은 태그를 푸시하면 Release에 APK가 첨부됩니다.
 
@@ -79,12 +83,14 @@ app/src/main/java/io/github/siteblocker/
 │   └── Packets.kt          # IPv4/UDP/DNS 파싱, NXDOMAIN 응답, TCP RST 생성
 ├── vpn/
 │   ├── BlockerVpnService.kt
+│   ├── Upstreams.kt        # 전달할 DNS 서버 (현재 네트워크 우선)
 │   ├── BlockNotifier.kt    # "OO 차단됨" 알림
 │   └── SessionNotifier.kt  # 열어둔 사이트 카운트다운 알림
 └── ui/
     ├── MainScreen.kt       # 화면 상태, 홈 ↔ 설정 전환
     ├── HomeScreen.kt       # 가운데 전원 버튼
     ├── SettingsScreen.kt   # 사이트 추가, 차단 강화 옵션, 알림
+    ├── LimitsScreen.kt     # 사이트별 시간 제한, 열기/잠그기, 길게 누르기 시간
     ├── LimitComponents.kt  # 길게 누르기 대화상자, 시간 제한 선택, 허용 시간 행
     ├── Components.kt
     └── Theme.kt

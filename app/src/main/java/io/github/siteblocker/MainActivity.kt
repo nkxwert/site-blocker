@@ -25,9 +25,48 @@ class MainActivity : ComponentActivity() {
     private val notificationsAllowed = mutableStateOf(true)
     private val privateDnsStrict = mutableStateOf(false)
 
+    /** Created once, so recompositions don't rebuild every callback. */
+    private val actions by lazy {
+        UiActions(
+            onToggle = { enabled -> if (enabled) requestStart() else stopBlocker() },
+            onAdd = { raw -> BlocklistStore.add(raw).also { if (it) reloadIfRunning() } },
+            onRemove = { domain ->
+                BlocklistStore.remove(domain)
+                reloadIfRunning()
+            },
+            onNotifyChanged = ::setNotify,
+            onBlockRelatedChanged = {
+                BlocklistStore.setBlockRelated(it)
+                reloadIfRunning()
+            },
+            onBlockBypassChanged = {
+                BlocklistStore.setBlockBypass(it)
+                reloadIfRunning() // routes change, so the VPN is rebuilt
+            },
+            onOpenPrivateDnsSettings = { PrivateDns.openSettings(this) },
+            onOpenVpnSettings = ::openVpnSettings,
+            onSetLimit = { rule, minutes ->
+                Limits.setLimit(rule, minutes)
+                reloadIfRunning()
+            },
+            onOpenSite = { rule ->
+                if (Limits.open(rule)) reloadIfRunning()
+            },
+            onLockSite = { rule ->
+                Limits.lock(rule)
+                reloadIfRunning()
+            },
+            onHoldSecondsChanged = Limits::setHoldSeconds,
+        )
+    }
+
     private val vpnPermission =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode == RESULT_OK) startBlocker()
+            if (result.resultCode == RESULT_OK) {
+                startBlocker()
+                // Ask for notifications only after the VPN dialog, so the two never overlap.
+                if (BlocklistStore.notifyOnBlock.value) askForNotifications()
+            }
         }
 
     private val notificationPermission =
@@ -43,37 +82,7 @@ class MainActivity : ComponentActivity() {
                 MainScreen(
                     notificationsAllowed = notificationsAllowed.value,
                     privateDnsStrict = privateDnsStrict.value,
-                    actions = UiActions(
-                        onToggle = { enabled -> if (enabled) requestStart() else stopBlocker() },
-                        onAdd = { raw -> BlocklistStore.add(raw).also { if (it) reloadIfRunning() } },
-                        onRemove = { domain ->
-                            BlocklistStore.remove(domain)
-                            reloadIfRunning()
-                        },
-                        onNotifyChanged = ::setNotify,
-                        onBlockRelatedChanged = {
-                            BlocklistStore.setBlockRelated(it)
-                            reloadIfRunning()
-                        },
-                        onBlockBypassChanged = {
-                            BlocklistStore.setBlockBypass(it)
-                            reloadIfRunning() // routes change, so the VPN is rebuilt
-                        },
-                        onOpenPrivateDnsSettings = { PrivateDns.openSettings(this) },
-                        onOpenVpnSettings = ::openVpnSettings,
-                        onSetLimit = { rule, minutes ->
-                            Limits.setLimit(rule, minutes)
-                            reloadIfRunning()
-                        },
-                        onOpenSite = { rule ->
-                            if (Limits.open(rule)) reloadIfRunning()
-                        },
-                        onLockSite = { rule ->
-                            Limits.lock(rule)
-                            reloadIfRunning()
-                        },
-                        onHoldSecondsChanged = Limits::setHoldSeconds,
-                    ),
+                    actions = actions,
                 )
             }
         }
@@ -87,10 +96,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestStart() {
-        if (BlocklistStore.notifyOnBlock.value) askForNotifications()
         // Non-null means the user hasn't approved this app as a VPN yet.
         val consent = VpnService.prepare(this)
-        if (consent != null) vpnPermission.launch(consent) else startBlocker()
+        if (consent != null) {
+            vpnPermission.launch(consent)
+        } else {
+            startBlocker()
+            if (BlocklistStore.notifyOnBlock.value) askForNotifications()
+        }
     }
 
     private fun setNotify(enabled: Boolean) {

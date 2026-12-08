@@ -4,6 +4,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
@@ -39,6 +40,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -54,7 +58,6 @@ import io.github.siteblocker.Limits
 import io.github.siteblocker.R
 import io.github.siteblocker.Usage
 import io.github.siteblocker.dns.Domains
-import kotlin.math.ceil
 
 /** An action that loosens protection and so must be confirmed by holding a button. */
 class Confirm(val title: String, val message: String, val action: () -> Unit)
@@ -98,9 +101,8 @@ fun HoldToConfirmDialog(confirm: Confirm, seconds: Int, onDismiss: () -> Unit) {
     }
 
     val colors = MaterialTheme.colorScheme
-    val button by animateColorAsState(if (holding) colors.primary else colors.primaryContainer, label = "hold")
-    val onButton = if (holding) colors.onPrimary else colors.onPrimaryContainer
-    val secondsLeft = ceil(seconds * (1f - progress.value)).toInt()
+    val fill by animateColorAsState(if (holding) colors.primary else colors.primary.copy(alpha = 0.75f), label = "hold")
+    val holdLabel = stringResource(R.string.hold_button)
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainerHigh) {
@@ -122,41 +124,35 @@ fun HoldToConfirmDialog(confirm: Confirm, seconds: Int, onDismiss: () -> Unit) {
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(28.dp))
-                Box(Modifier.size(168.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(
-                        progress = { progress.value },
-                        modifier = Modifier.size(168.dp),
-                        strokeWidth = 10.dp,
-                        trackColor = colors.surfaceVariant,
-                    )
-                    Surface(
-                        shape = CircleShape,
-                        color = button,
-                        contentColor = onButton,
-                        modifier = Modifier
-                            .size(132.dp)
-                            .pointerInput(Unit) {
-                                detectTapGestures(
-                                    onPress = {
-                                        holding = true
-                                        tryAwaitRelease()
-                                        holding = false
-                                    },
-                                )
-                            },
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Text(
-                                text = secondsLeft.toString(),
-                                style = MaterialTheme.typography.displaySmall,
-                                fontWeight = FontWeight.Bold,
+                // The whole outlined area takes the touch, so the target doesn't shrink
+                // under the finger; only the filled circle inside does.
+                Box(
+                    modifier = Modifier
+                        .size(168.dp)
+                        .border(2.dp, colors.outlineVariant, CircleShape)
+                        .semantics { contentDescription = holdLabel }
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onPress = {
+                                    holding = true
+                                    tryAwaitRelease()
+                                    holding = false
+                                },
                             )
-                            Text(stringResource(R.string.hold_button), style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier
+                            .size(152.dp)
+                            .graphicsLayer {
+                                // Read here, not in composition: each frame only redraws.
+                                val scale = 1f - progress.value
+                                scaleX = scale
+                                scaleY = scale
+                            }
+                            .background(fill, CircleShape),
+                    )
                 }
                 Spacer(Modifier.height(20.dp))
                 Text(
@@ -247,7 +243,16 @@ fun HoldSecondsPicker(selected: Int, onPick: (Int) -> Unit) {
 
 /** One time-limited site on the home screen: today's use, and open/lock. */
 @Composable
-fun AllowanceRow(rule: String, limitMinutes: Int, usage: Usage, now: Long, onOpen: () -> Unit, onLock: () -> Unit) {
+fun AllowanceRow(
+    rule: String,
+    limitMinutes: Int,
+    usage: Usage,
+    now: Long,
+    blockingOn: Boolean,
+    onEdit: () -> Unit,
+    onOpen: () -> Unit,
+    onLock: () -> Unit,
+) {
     val limitMs = limitMinutes * 60_000L
     val open = Ledger.isOpen(usage, now)
     val used = usage.usedMs + if (open) now - usage.openedAt else 0
@@ -257,18 +262,28 @@ fun AllowanceRow(rule: String, limitMinutes: Int, usage: Usage, now: Long, onOpe
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(onClick = onEdit)
             .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SiteAvatar(rule, highlight = open)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(
-                text = Domains.display(rule),
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = Domains.display(rule),
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = limitLabel(limitMinutes),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
             Spacer(Modifier.height(6.dp))
             LinearProgressIndicator(
                 progress = { (used.toFloat() / limitMs).coerceIn(0f, 1f) },
@@ -280,6 +295,7 @@ fun AllowanceRow(rule: String, limitMinutes: Int, usage: Usage, now: Long, onOpe
             Spacer(Modifier.height(6.dp))
             Text(
                 text = when {
+                    !blockingOn -> stringResource(R.string.blocking_off_note)
                     open -> stringResource(R.string.open_left, clock(left))
                     left <= 0 -> stringResource(R.string.used_up_today)
                     else -> pluralStringResource(R.plurals.minutes_left, minutesUp(left), minutesUp(left), limitMinutes)
@@ -293,7 +309,7 @@ fun AllowanceRow(rule: String, limitMinutes: Int, usage: Usage, now: Long, onOpe
         if (open) {
             OutlinedButton(onClick = onLock) { Text(stringResource(R.string.lock)) }
         } else {
-            FilledTonalButton(onClick = onOpen, enabled = left > 0) { Text(stringResource(R.string.open)) }
+            FilledTonalButton(onClick = onOpen, enabled = blockingOn && left > 0) { Text(stringResource(R.string.open)) }
         }
     }
 }

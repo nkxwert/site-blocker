@@ -69,12 +69,12 @@
     <string name="notif_open_title">%1$s is open</string>
     <string name="notif_open_text">It will be blocked again when time is up</string>
     <string name="lock_now">Lock now</string>
-    <string name="hold_button">Hold</string>
-    <string name="hold_hint">Keep holding until the ring fills. Letting go starts over.</string>
+    <string name="hold_button">Press and hold to confirm</string>
+    <string name="hold_hint">Keep holding while the circle shrinks. It goes through when the circle is gone; letting go starts over.</string>
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
     <string name="limit_dialog_title">Time limit for %1$s</string>
-    <string name="limit_dialog_desc">A site with a daily limit stays blocked until you open it from the home screen. It then stays open until today\'s time runs out or you lock it.</string>
+    <string name="limit_dialog_desc">A site with a daily limit stays blocked until you open it here. It then stays open until today\'s time runs out or you lock it.</string>
     <string name="always_blocked">Always blocked</string>
     <plurals name="daily_limit">
         <item quantity="one">%1$d min a day</item>
@@ -97,7 +97,6 @@
     </plurals>
     <string name="lock">Lock</string>
     <string name="open">Open</string>
-    <string name="allowance_title">Today\'s allowance</string>
     <string name="confirm_stop_title">Turn off blocking?</string>
     <string name="confirm_stop_message">Every site on your list will open again.</string>
     <string name="confirm_open_title">Open %1$s?</string>
@@ -114,7 +113,16 @@
     <string name="confirm_hold_title">Shorten the hold?</string>
     <string name="confirm_hold_message">Changes like this will need less effort afterwards.</string>
     <string name="section_limits">Time limits</string>
-    <string name="limits_desc">Tap a site in the list above to give it a daily time limit.</string>
     <string name="hold_setting_title">Hold to change</string>
     <string name="hold_setting_desc">Turning blocking off, opening a site, removing one or loosening a setting needs the button held this long</string>
+    <string name="blocking_off_note">Blocking is off, so every site is open</string>
+    <string name="limits_sites_title">Sites</string>
+    <string name="section_lock">Lock</string>
+    <string name="set_limit">Set a time limit</string>
+    <string name="limits_nav_title">Daily time limits</string>
+    <string name="limits_nav_desc">Allow a site for a set time each day, and set how long changes must be held</string>
+    <plurals name="limits_nav_count">
+        <item quantity="one">%1$d site has a daily limit</item>
+        <item quantity="other">%1$d sites have a daily limit</item>
+    </plurals>
 </resources>

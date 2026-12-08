@@ -42,7 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -113,7 +113,7 @@ fun RowDivider() {
 }
 
 @Composable
-private fun LeadingIcon(icon: ImageVector) {
+private fun LeadingIcon(icon: Painter) {
     Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -121,7 +121,7 @@ private fun LeadingIcon(icon: ImageVector) {
 
 @Composable
 fun SwitchRow(
-    icon: ImageVector,
+    icon: Painter,
     title: String,
     description: String,
     checked: Boolean,
@@ -151,7 +151,7 @@ fun SwitchRow(
 }
 
 @Composable
-fun NavRow(icon: ImageVector, title: String, description: String, onClick: () -> Unit) {
+fun NavRow(icon: Painter, title: String, description: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -202,7 +202,6 @@ fun DomainRow(
     stat: BlockStat?,
     companions: Int,
     limitMinutes: Int?,
-    onClick: () -> Unit,
     onRemove: (String) -> Unit,
 ) {
     val scope = if (companions > 0) {
@@ -213,7 +212,6 @@ fun DomainRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
             .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
