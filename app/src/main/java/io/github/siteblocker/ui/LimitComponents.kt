@@ -90,12 +90,12 @@ fun minutesUp(ms: Long): Int = ((ms + 59_999) / 60_000).toInt()
  * The wait is the point: it gives an impulse time to pass.
  */
 @Composable
-fun HoldToConfirmDialog(confirm: Confirm, seconds: Int, showQuotes: Boolean, onDismiss: () -> Unit) {
+fun HoldToConfirmDialog(confirm: Confirm, seconds: Int, showQuotes: Boolean, quoteLang: String, onDismiss: () -> Unit) {
     val progress = remember { Animatable(0f) }
     var holding by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
 
-    val quotes = rememberQuotes()
+    val quotes = rememberQuotes(quoteLang)
     var quote by remember { mutableIntStateOf(nextQuote(-1, quotes.size)) }
 
     LaunchedEffect(holding) {

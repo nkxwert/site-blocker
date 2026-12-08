@@ -17,6 +17,11 @@ object BlocklistStore {
     private const val KEY_BYPASS = "block_bypass"
     private const val KEY_WANT_ON = "want_on"
     private const val KEY_QUOTES = "show_quotes"
+    private const val KEY_QUOTE_LANG = "quote_lang"
+
+    /** Quote language choices: follow the device, or always Korean / English. */
+    const val QUOTES_AUTO = "auto"
+    val QUOTE_LANGS = listOf(QUOTES_AUTO, "ko", "en")
 
     private lateinit var prefs: SharedPreferences
 
@@ -40,6 +45,10 @@ object BlocklistStore {
     /** Show a quote when the power button or a hold-to-confirm button is pressed. */
     val showQuotes: StateFlow<Boolean> = _showQuotes.asStateFlow()
 
+    private val _quoteLang = MutableStateFlow(QUOTES_AUTO)
+    /** Language of the quotes, independent of the app's language; one of [QUOTE_LANGS]. */
+    val quoteLang: StateFlow<String> = _quoteLang.asStateFlow()
+
     /** Every blocked domain mapped to its entry; rebuilt whenever the list or [blockRelated] changes. */
     @Volatile
     private var effective: Map<String, String> = emptyMap()
@@ -52,6 +61,7 @@ object BlocklistStore {
         _blockRelated.value = prefs.getBoolean(KEY_RELATED, true)
         _blockBypass.value = prefs.getBoolean(KEY_BYPASS, true)
         _showQuotes.value = prefs.getBoolean(KEY_QUOTES, true)
+        _quoteLang.value = prefs.getString(KEY_QUOTE_LANG, null)?.takeIf { it in QUOTE_LANGS } ?: QUOTES_AUTO
         rebuild()
     }
 
@@ -81,6 +91,12 @@ object BlocklistStore {
     fun setBlockBypass(enabled: Boolean) = save(_blockBypass, KEY_BYPASS, enabled)
 
     fun setShowQuotes(enabled: Boolean) = save(_showQuotes, KEY_QUOTES, enabled)
+
+    fun setQuoteLang(lang: String) {
+        if (lang !in QUOTE_LANGS) return
+        _quoteLang.value = lang
+        prefs.edit().putString(KEY_QUOTE_LANG, lang).apply()
+    }
 
     /** Whether the user last turned blocking on; used to restart it after a reboot or update. */
     var wantOn: Boolean

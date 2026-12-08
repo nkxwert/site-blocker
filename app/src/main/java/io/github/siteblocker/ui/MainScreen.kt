@@ -40,6 +40,7 @@ data class UiState(
     /** Seconds a button must be held to loosen protection; 0 = no hold. */
     val holdSeconds: Int = Limits.DEFAULT_HOLD_SECONDS,
     val showQuotes: Boolean = true,
+    val quoteLang: String = BlocklistStore.QUOTES_AUTO,
 )
 
 class UiActions(
@@ -57,6 +58,7 @@ class UiActions(
     val onLockSite: (String) -> Unit = {},
     val onHoldSecondsChanged: (Int) -> Unit = {},
     val onShowQuotesChanged: (Boolean) -> Unit = {},
+    val onQuoteLangChanged: (String) -> Unit = {},
 )
 
 /** Screens in navigation order; going to a higher one slides forward. */
@@ -81,6 +83,7 @@ fun MainScreen(notificationsAllowed: Boolean, privateDnsStrict: Boolean, actions
         usage = Limits.usage.collectAsState().value,
         holdSeconds = Limits.holdSeconds.collectAsState().value,
         showQuotes = BlocklistStore.showQuotes.collectAsState().value,
+        quoteLang = BlocklistStore.quoteLang.collectAsState().value,
     )
     AppContent(state, actions)
 }
@@ -95,7 +98,7 @@ fun AppContent(state: UiState, actions: UiActions, start: Screen = Screen.Home, 
     // Anything that loosens protection goes through here and waits for a long hold.
     var pending by remember { mutableStateOf<Confirm?>(null) }
     val guard: (Confirm) -> Unit = { if (state.holdSeconds <= 0) it.action() else pending = it }
-    pending?.let { HoldToConfirmDialog(it, state.holdSeconds, state.showQuotes, onDismiss = { pending = null }) }
+    pending?.let { HoldToConfirmDialog(it, state.holdSeconds, state.showQuotes, state.quoteLang, onDismiss = { pending = null }) }
 
     AnimatedContent(
         targetState = screen,

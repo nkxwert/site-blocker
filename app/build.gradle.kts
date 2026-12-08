@@ -5,6 +5,12 @@ plugins {
 }
 
 android {
+    // Quotes can be shown in a language other than the device's, so keep every language in each install.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
     namespace = "io.github.siteblocker"
     compileSdk = 35
 

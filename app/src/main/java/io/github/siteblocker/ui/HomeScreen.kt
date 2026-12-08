@@ -84,7 +84,7 @@ fun HomeScreen(
 ) {
     val stopTitle = stringResource(R.string.confirm_stop_title)
     val stopMessage = stringResource(R.string.confirm_stop_message)
-    val quotes = rememberQuotes()
+    val quotes = rememberQuotes(state.quoteLang)
     // -1 until the button is first pressed; then a new quote on every press.
     var quote by rememberSaveable { mutableIntStateOf(-1) }
     val recent = state.stats.values

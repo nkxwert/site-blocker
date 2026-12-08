@@ -1,7 +1,10 @@
 package io.github.siteblocker.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -14,6 +17,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +48,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.siteblocker.BlocklistStore
 import io.github.siteblocker.R
 import io.github.siteblocker.dns.Companions
 import io.github.siteblocker.dns.Domains
@@ -202,6 +207,17 @@ fun SettingsScreen(
                         checked = state.showQuotes,
                         onChange = actions.onShowQuotesChanged,
                     )
+                    AnimatedVisibility(state.showQuotes) {
+                        Column {
+                            RowDivider()
+                            Text(
+                                text = stringResource(R.string.quotes_lang_title),
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                            )
+                            QuoteLangPicker(state.quoteLang, actions.onQuoteLangChanged)
+                        }
+                    }
                 }
             }
 
@@ -226,3 +242,30 @@ fun SettingsScreen(
     }
 }
 
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QuoteLangPicker(selected: String, onPick: (String) -> Unit) {
+    FlowRow(
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for (lang in BlocklistStore.QUOTE_LANGS) {
+            FilterChip(
+                selected = lang == selected,
+                onClick = { if (lang != selected) onPick(lang) },
+                label = {
+                    Text(
+                        stringResource(
+                            when (lang) {
+                                "ko" -> R.string.lang_ko
+                                "en" -> R.string.lang_en
+                                else -> R.string.lang_auto
+                            },
+                        ),
+                    )
+                },
+            )
+        }
+    }
+}

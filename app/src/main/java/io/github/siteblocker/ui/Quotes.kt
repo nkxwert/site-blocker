@@ -18,21 +18,37 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import android.content.res.Configuration
+import io.github.siteblocker.BlocklistStore
 import io.github.siteblocker.R
+import java.util.Locale
 import kotlin.random.Random
 
 @Immutable
 data class Quote(val text: String, val author: String)
 
+/**
+ * The quotes in [lang] ("ko", "en"), or in the device language for [BlocklistStore.QUOTES_AUTO].
+ * Read through a locale-overridden context so the choice doesn't depend on the app's language.
+ */
 @Composable
-fun rememberQuotes(): List<Quote> {
-    val texts = stringArrayResource(R.array.quote_texts)
-    val authors = stringArrayResource(R.array.quote_authors)
-    return remember(texts, authors) { texts.zip(authors, ::Quote) }
+fun rememberQuotes(lang: String): List<Quote> {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    return remember(lang, configuration) {
+        val res = if (lang == BlocklistStore.QUOTES_AUTO) {
+            context.resources
+        } else {
+            val config = Configuration(configuration).apply { setLocale(Locale.forLanguageTag(lang)) }
+            context.createConfigurationContext(config).resources
+        }
+        res.getStringArray(R.array.quote_texts).zip(res.getStringArray(R.array.quote_authors), ::Quote)
+    }
 }
 
 /** A random index other than [current], so pressing again always shows something new. */

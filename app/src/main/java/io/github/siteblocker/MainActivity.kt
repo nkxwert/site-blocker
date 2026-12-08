@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
             },
             onHoldSecondsChanged = Limits::setHoldSeconds,
         onShowQuotesChanged = BlocklistStore::setShowQuotes,
+        onQuoteLangChanged = BlocklistStore::setQuoteLang,
         )
     }
 

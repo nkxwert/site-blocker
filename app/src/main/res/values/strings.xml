@@ -129,4 +129,8 @@
     <string name="section_display">Display</string>
     <string name="quotes_title">Show quotes</string>
     <string name="quotes_desc">A short push to get going, like "Time is money", when you press a button</string>
+    <string name="quotes_lang_title">Quote language</string>
+    <string name="lang_auto">Device</string>
+    <string name="lang_ko" translatable="false">한국어</string>
+    <string name="lang_en" translatable="false">English</string>
 </resources>

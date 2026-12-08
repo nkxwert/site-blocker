@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shown when the power button or a hold-to-confirm button is pressed (if enabled).
-     quote_texts and quote_authors must stay the same length and order.
+     quote_texts and quote_authors must stay the same length and order, in both languages.
      An empty author means no attribution is shown. -->
 <resources>
     <string-array name="quote_texts">
@@ -11,17 +11,48 @@
         <item>One today is worth two tomorrows.</item>
         <item>Little strokes fell great oaks.</item>
         <item>Diligence is the mother of good luck.</item>
+        <item>Time is what we want most, but what we use worst.</item>
+        <item>Focusing is about saying no to the hundred other good ideas.</item>
+        <item>We are what we repeatedly do. Excellence, then, is not an act, but a habit.</item>
         <item>Well begun is half done.</item>
         <item>A journey of a thousand miles begins with a single step.</item>
         <item>Strike while the iron is hot.</item>
         <item>Make hay while the sun shines.</item>
+        <item>Later never comes.</item>
+        <item>Where there\'s a will, there\'s a way.</item>
         <item>Time and tide wait for no man.</item>
-        <item>Tomorrow is often the busiest day of the week.</item>
-        <item>The best time to plant a tree was 20 years ago. The second best time is now.</item>
+        <item>Seize the day.</item>
+        <item>If not now, when?</item>
+        <item>The first and best victory is to conquer self.</item>
+        <item>No man is free who is not master of himself.</item>
+        <item>Success is the sum of small efforts, repeated day in and day out.</item>
+        <item>We must all suffer one of two things: the pain of discipline or the pain of regret.</item>
         <item>Either you run the day or the day runs you.</item>
+        <item>How we spend our days is, of course, how we spend our lives.</item>
+        <item>It is not enough to be busy. The question is: what are we busy about?</item>
+        <item>Action may not always bring happiness, but there is no happiness without action.</item>
+        <item>Motivation is what gets you started. Habit is what keeps you going.</item>
+        <item>Great things are not done by impulse, but by a series of small things brought together.</item>
         <item>Nothing is particularly hard if you divide it into small jobs.</item>
         <item>To do two things at once is to do neither.</item>
         <item>Wherever you are, be all there.</item>
+        <item>Tomorrow is often the busiest day of the week.</item>
+        <item>The best time to plant a tree was 20 years ago. The second best time is now.</item>
+        <item>Small things done every day add up to big things.</item>
+        <item>The future depends on what you do today.</item>
+        <item>Patience is bitter, but its fruit is sweet.</item>
+        <item>The today you wasted is the tomorrow someone who died yesterday longed for.</item>
+        <item>A goal without a plan is just a wish.</item>
+        <item>Giving up now is the easiest choice. That\'s why it costs the most.</item>
+        <item>Don\'t compare yourself to others. Compare yourself to who you were yesterday.</item>
+        <item>Do the thing you least want to do first. The rest of the day gets lighter.</item>
+        <item>Master your time and you master your life.</item>
+        <item>Today\'s choices make tomorrow\'s you.</item>
+        <item>Don\'t trade what you want most for what you want right now.</item>
+        <item>Self-control is another name for freedom.</item>
+        <item>Hold on for ten more minutes. Those ten minutes become a habit.</item>
+        <item>The moment you stop scrolling, your life starts moving.</item>
+        <item>Focus is a muscle. The more you use it, the stronger it gets.</item>
         <item>Put the phone down. Start now.</item>
         <item>The scroll never ends. Your day does.</item>
         <item>Done is better than perfect.</item>
@@ -37,17 +68,48 @@
         <item>Benjamin Franklin</item>
         <item>Benjamin Franklin</item>
         <item>Benjamin Franklin</item>
+        <item>William Penn</item>
+        <item>Steve Jobs</item>
+        <item>Will Durant</item>
         <item>Proverb</item>
         <item>Lao Tzu</item>
         <item>Proverb</item>
         <item>Proverb</item>
         <item>Proverb</item>
-        <item>Spanish proverb</item>
-        <item>Chinese proverb</item>
+        <item>Proverb</item>
+        <item>Proverb</item>
+        <item>Horace</item>
+        <item>Hillel</item>
+        <item>Plato</item>
+        <item>Epictetus</item>
+        <item>Robert Collier</item>
         <item>Jim Rohn</item>
+        <item>Jim Rohn</item>
+        <item>Annie Dillard</item>
+        <item>Henry David Thoreau</item>
+        <item>Benjamin Disraeli</item>
+        <item>Jim Ryun</item>
+        <item>Vincent van Gogh</item>
         <item>Henry Ford</item>
         <item>Publilius Syrus</item>
         <item>Jim Elliot</item>
+        <item>Spanish proverb</item>
+        <item>Chinese proverb</item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
         <item></item>
         <item></item>
         <item></item>

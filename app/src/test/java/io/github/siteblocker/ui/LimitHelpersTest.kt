@@ -43,12 +43,15 @@ class QuoteTest {
     /** Each language's texts and authors must pair up one to one. */
     @Test
     fun quoteArraysLineUp() {
-        for (dir in listOf("values", "values-ko")) {
+        val sizes = listOf("values", "values-ko").map { dir ->
             val xml = java.io.File("src/main/res/$dir/quotes.xml").readText()
             fun count(name: String) = Regex("<string-array name=\"$name\">(.*?)</string-array>", RegexOption.DOT_MATCHES_ALL)
                 .find(xml)!!.groupValues[1].split("<item>").size - 1
             assertEquals(dir, count("quote_texts"), count("quote_authors"))
             assertTrue(dir, count("quote_texts") >= 10)
+            count("quote_texts")
         }
+        // Switching the quote language keeps the same list, just translated.
+        assertEquals(sizes[0], sizes[1])
     }
 }
