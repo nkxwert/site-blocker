@@ -8,6 +8,7 @@ import android.system.Os
 import android.system.OsConstants
 import android.system.StructPollfd
 import android.util.Log
+import io.github.siteblocker.BlockEvents
 import io.github.siteblocker.BlocklistStore
 import io.github.siteblocker.R
 import io.github.siteblocker.dns.DnsQuery
@@ -53,6 +54,7 @@ class BlockerVpnService : VpnService() {
 
     private val executor: ExecutorService = Executors.newFixedThreadPool(8)
     private var session: Session? = null
+    private val notifier by lazy { BlockNotifier(this) }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -166,9 +168,14 @@ class BlockerVpnService : VpnService() {
             // Anything that isn't a UDP DNS query (e.g. Private DNS probes on TCP 853)
             // is dropped; the system then falls back to plain DNS.
             val query = Packets.parseDnsQuery(buffer, length) ?: return
-            if (BlocklistStore.isBlocked(query.domain)) {
+            val rule = BlocklistStore.matchingRule(query.domain)
+            if (rule != null) {
                 Log.d(TAG, "blocked ${query.domain}")
                 write(Packets.buildBlockedResponse(query))
+                val attempt = BlockEvents.record(rule)
+                if (attempt != null && BlocklistStore.notifyOnBlock.value) {
+                    notifier.notifyBlocked(attempt)
+                }
             } else {
                 try {
                     executor.execute { forward(query) }

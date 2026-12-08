@@ -10,6 +10,8 @@
 - 하위 도메인까지 차단 (`youtube.com` → `www.youtube.com`, `m.youtube.com` 포함)
 - 한글 도메인(IDN) 지원
 - 목록을 바꾸면 즉시 반영 (VPN을 다시 만들어 시스템 DNS 캐시를 비움)
+- 차단되면 알림으로 "youtube.com 차단됨 · SiteBlocker가 차단함"을 알려줌 (끌 수 있음)
+- 최근 막은 접속과 사이트별 차단 횟수 표시
 - Android "상시 VPN" 설정 지원
 - 영어 / 한국어
 
@@ -25,6 +27,10 @@
 
 - VPN에는 가짜 DNS 주소(192.0.2.1, 문서용 TEST-NET-1 대역) 하나만 라우팅합니다. 일반 트래픽은 VPN을 거치지 않아 속도와 배터리에 영향이 거의 없습니다.
 - 외부 서버나 원격 로깅이 없습니다. 차단 목록은 기기의 SharedPreferences에만 저장됩니다.
+
+## 차단 알림
+
+DNS 단계에서 막기 때문에 브라우저에는 "사이트에 연결할 수 없음" 같은 일반 오류만 보입니다. 대부분의 사이트가 HTTPS라 브라우저 안에 안내 페이지를 띄울 수 없어서, 대신 차단되는 순간 **헤드업 알림**으로 어떤 사이트를 SiteBlocker가 막았는지 알려줍니다. 한 번 페이지를 열 때 여러 DNS 요청이 나가므로 10초 안의 요청은 한 번으로 세고, 알림 팝업은 30초에 한 번까지만 띄웁니다 (그 사이에는 조용히 갱신). Android 13 이상에서는 알림 권한이 필요합니다.
 
 ## 알려진 한계
 
@@ -50,12 +56,14 @@ GitHub에 푸시하면 Actions가 APK를 빌드해 아티팩트로 올립니다.
 app/src/main/java/io/github/siteblocker/
 ├── App.kt                  # 차단 목록 초기화
 ├── MainActivity.kt         # VPN 권한 요청, 서비스 시작/중지
-├── BlocklistStore.kt       # 차단 목록 저장소 (StateFlow + SharedPreferences)
+├── BlocklistStore.kt       # 차단 목록·설정 저장소 (StateFlow + SharedPreferences)
+├── BlockEvents.kt          # 사이트별 차단 횟수 / 마지막 차단 시각
 ├── dns/
 │   ├── Domains.kt          # 도메인 정리, 하위 도메인 매칭
 │   └── Packets.kt          # IPv4/UDP/DNS 파싱, NXDOMAIN 응답 생성
 ├── vpn/
-│   └── BlockerVpnService.kt
+│   ├── BlockerVpnService.kt
+│   └── BlockNotifier.kt    # "OO 차단됨" 알림
 └── ui/
     ├── MainScreen.kt       # Compose UI
     └── Theme.kt

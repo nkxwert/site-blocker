@@ -1,14 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SiteBlocker</string>
+    <string name="app_name" translatable="false">SiteBlocker</string>
     <string name="status_on">Blocking is on</string>
     <string name="status_off">Blocking is off</string>
-    <string name="status_desc">Sites on the list won\'t load in any browser or app.</string>
+    <string name="status_desc_off">Turn on to block the sites on your list</string>
     <string name="dns_note">If Private DNS (Settings → Network) is set to a provider hostname, or a browser uses its own secure DNS provider, blocking can be bypassed. Set them to Off or Automatic.</string>
-    <string name="add_hint">Domain (e.g. youtube.com)</string>
+    <string name="add_hint">Add a site (e.g. youtube.com)</string>
     <string name="add">Add</string>
     <string name="invalid_domain">Enter a valid domain</string>
-    <string name="list_title">Blocked sites (%1$d)</string>
-    <string name="empty">No blocked sites yet.</string>
+    <string name="list_title">Blocked sites</string>
+    <string name="empty">No blocked sites yet. Add one above.</string>
     <string name="remove">Remove</string>
+    <string name="includes_subdomains">Includes all subdomains</string>
+    <string name="recent_title">Recently stopped</string>
+    <string name="notify_title">Tell me when a site is blocked</string>
+    <string name="notify_desc">Shows a notification naming the site, so you know SiteBlocker stopped it</string>
+    <string name="notify_denied">Notifications are off for SiteBlocker. Allow them in system settings.</string>
+    <string name="channel_blocked">Blocked sites</string>
+    <string name="channel_blocked_desc">Shown when SiteBlocker stops a site from opening</string>
+    <string name="notif_blocked_title">%1$s was blocked</string>
+    <string name="notif_blocked_by">Blocked by SiteBlocker</string>
+    <plurals name="notif_blocked_text">
+        <item quantity="one">This site is on your block list.</item>
+        <item quantity="other">This site is on your block list. Stopped %1$d times.</item>
+    </plurals>
+    <plurals name="status_desc_on">
+        <item quantity="one">%1$d site blocked in every browser and app</item>
+        <item quantity="other">%1$d sites blocked in every browser and app</item>
+    </plurals>
+    <plurals name="blocked_times">
+        <item quantity="one">Stopped once</item>
+        <item quantity="other">Stopped %1$d times</item>
+    </plurals>
+    <plurals name="today_total">
+        <item quantity="one">1 visit stopped</item>
+        <item quantity="other">%1$d visits stopped</item>
+    </plurals>
 </resources>

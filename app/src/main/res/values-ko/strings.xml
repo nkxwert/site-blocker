@@ -2,12 +2,33 @@
 <resources>
     <string name="status_on">차단 중</string>
     <string name="status_off">차단 꺼짐</string>
-    <string name="status_desc">목록에 있는 사이트는 모든 브라우저와 앱에서 열리지 않아요.</string>
+    <string name="status_desc_off">켜면 목록에 있는 사이트가 열리지 않아요</string>
     <string name="dns_note">비공개 DNS(설정 → 연결)에 호스트 이름이 지정되어 있거나 브라우저가 자체 보안 DNS를 쓰면 차단이 우회될 수 있어요. 꺼짐 또는 자동으로 바꿔 주세요.</string>
-    <string name="add_hint">도메인 (예: youtube.com)</string>
+    <string name="add_hint">사이트 추가 (예: youtube.com)</string>
     <string name="add">추가</string>
     <string name="invalid_domain">올바른 도메인을 입력하세요</string>
-    <string name="list_title">차단 목록 (%1$d)</string>
-    <string name="empty">아직 차단한 사이트가 없어요.</string>
+    <string name="list_title">차단 목록</string>
+    <string name="empty">아직 차단한 사이트가 없어요. 위에서 추가해 보세요.</string>
     <string name="remove">삭제</string>
+    <string name="includes_subdomains">하위 도메인 포함</string>
+    <string name="recent_title">최근 막은 접속</string>
+    <string name="notify_title">차단되면 알려주기</string>
+    <string name="notify_desc">어떤 사이트를 SiteBlocker가 막았는지 알림으로 보여줘요</string>
+    <string name="notify_denied">SiteBlocker 알림이 꺼져 있어요. 시스템 설정에서 허용해 주세요.</string>
+    <string name="channel_blocked">차단된 사이트</string>
+    <string name="channel_blocked_desc">SiteBlocker가 사이트 접속을 막았을 때 표시</string>
+    <string name="notif_blocked_title">%1$s 차단됨</string>
+    <string name="notif_blocked_by">SiteBlocker가 차단함</string>
+    <plurals name="notif_blocked_text">
+        <item quantity="other">차단 목록에 있는 사이트라 SiteBlocker가 접속을 막았어요. (%1$d번째)</item>
+    </plurals>
+    <plurals name="status_desc_on">
+        <item quantity="other">사이트 %1$d개를 모든 브라우저와 앱에서 막고 있어요</item>
+    </plurals>
+    <plurals name="blocked_times">
+        <item quantity="other">%1$d번 막음</item>
+    </plurals>
+    <plurals name="today_total">
+        <item quantity="other">접속 %1$d번 막음</item>
+    </plurals>
 </resources>

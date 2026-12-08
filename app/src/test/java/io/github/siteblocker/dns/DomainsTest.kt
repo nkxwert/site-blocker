@@ -35,4 +35,18 @@ class DomainsTest {
         assertFalse(Domains.isBlocked("youtube.com.evil.net", blocked))
         assertFalse(Domains.isBlocked("example.com", emptySet()))
     }
+
+    @Test
+    fun reportsMatchingRule() {
+        val blocked = setOf("youtube.com", "music.youtube.com")
+        assertEquals("music.youtube.com", Domains.matchingRule("a.music.youtube.com", blocked))
+        assertEquals("youtube.com", Domains.matchingRule("M.YouTube.com.", blocked))
+        assertNull(Domains.matchingRule("example.com", blocked))
+    }
+
+    @Test
+    fun displaysUnicode() {
+        assertEquals("한국.kr", Domains.display("xn--3e0b707e.kr"))
+        assertEquals("youtube.com", Domains.display("youtube.com"))
+    }
 }
