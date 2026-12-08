@@ -29,19 +29,26 @@
         <item>Nothing is particularly hard if you divide it into small jobs.</item>
         <item>To do two things at once is to do neither.</item>
         <item>The best time to plant a tree was 20 years ago. The second best time is now.</item>
-        <item>Small things done every day add up to big things.</item>
         <item>The future depends on what you do today.</item>
         <item>Patience is bitter, but its fruit is sweet.</item>
         <item>The today you wasted is the tomorrow someone who died yesterday longed for.</item>
         <item>A goal without a plan is just a wish.</item>
-        <item>Giving up now is the easiest choice. That\'s why it costs the most.</item>
-        <item>Don\'t compare yourself to others. Compare yourself to who you were yesterday.</item>
-        <item>Do the thing you least want to do first. The rest of the day gets lighter.</item>
-        <item>Today\'s choices make tomorrow\'s you.</item>
-        <item>Don\'t trade what you want most for what you want right now.</item>
-        <item>Hold on for ten more minutes. Those ten minutes become a habit.</item>
-        <item>The moment you stop scrolling, your life starts moving.</item>
-        <item>Focus is a muscle. The more you use it, the stronger it gets.</item>
+        <item>You may delay, but time will not.</item>
+        <item>He that is good for making excuses is seldom good for anything else.</item>
+        <item>Dost thou love life? Then do not squander time, for that\'s the stuff life is made of.</item>
+        <item>It is not that we have a short time to live, but that we waste a lot of it.</item>
+        <item>While we are postponing, life speeds by.</item>
+        <item>Knowing is not enough; we must apply. Willing is not enough; we must do.</item>
+        <item>Don\'t quit. Suffer now and live the rest of your life as a champion.</item>
+        <item>Hard choices, easy life. Easy choices, hard life.</item>
+        <item>If it\'s important to you, you\'ll find a way. If not, you\'ll find an excuse.</item>
+        <item>You can\'t have a million-dollar dream with a minimum-wage work ethic.</item>
+        <item>Nobody cares. Work harder.</item>
+        <item>You are in danger of living a life so comfortable and soft that you will die without ever realizing your true potential.</item>
+        <item>If you spend too much time thinking about a thing, you\'ll never get it done.</item>
+        <item>A year from now you may wish you had started today.</item>
+        <item>Excuses are the nails used to build a house of failure.</item>
+        <item>Someday is not a day of the week.</item>
         <item>Never forget: what waits for you in life isn\'t success or failure, but success or the process.</item>
         <item>If there\'s a sun you want to hold, never let it go, even if it burns your hands.</item>
         <item>If you can\'t control your own life, how can the world be on your side?</item>
@@ -58,24 +65,6 @@
         <item>Many a little makes a mickle.</item>
         <item>No tree stands after ten blows of the axe.</item>
         <item>No pain, no gain.</item>
-        <item>When in doubt, do it.</item>
-        <item>Stop watching. Start doing.</item>
-        <item>The feed never ends. You have to end it.</item>
-        <item>\"One more minute\" becomes an hour.</item>
-        <item>You won\'t even remember this video tomorrow.</item>
-        <item>What you put off today doubles tomorrow.</item>
-        <item>Distraction is not rest.</item>
-        <item>Be a doer, not a watcher.</item>
-        <item>Live your own day, not someone else\'s highlight reel.</item>
-        <item>Finish one task first. Then look.</item>
-        <item>Don\'t rely on willpower. Change your surroundings.</item>
-        <item>If not now, then never.</item>
-        <item>Put the phone down. Start now.</item>
-        <item>The scroll never ends. Your day does.</item>
-        <item>Done is better than perfect.</item>
-        <item>Just five focused minutes. Go.</item>
-        <item>Don\'t wait for motivation. Move first.</item>
-        <item>This minute is yours. Use it.</item>
     </string-array>
     <string-array name="quote_authors">
         <item>Benjamin Franklin</item>
@@ -107,15 +96,22 @@
         <item></item>
         <item></item>
         <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
+        <item>Benjamin Franklin</item>
+        <item>Benjamin Franklin</item>
+        <item>Benjamin Franklin</item>
+        <item>Seneca</item>
+        <item>Seneca</item>
+        <item>Goethe</item>
+        <item>Muhammad Ali</item>
+        <item>Jerzy Gregorek</item>
+        <item>Ryan Blair</item>
+        <item>Stephen C. Hogan</item>
+        <item>Cameron Hanes</item>
+        <item>David Goggins</item>
+        <item>Bruce Lee</item>
+        <item>Karen Lamb</item>
+        <item>Don Wilder</item>
+        <item>Janet Dailey</item>
         <item></item>
         <item></item>
         <item></item>
@@ -132,23 +128,5 @@
         <item>Proverb</item>
         <item>Korean proverb</item>
         <item>Proverb</item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
-        <item></item>
     </string-array>
 </resources>
