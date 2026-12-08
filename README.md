@@ -55,6 +55,7 @@ DNS로는 브라우저에서 실제로 페이지를 보고 있는 시간을 알 
 - **비공개 DNS**(설정 → 연결 → 비공개 DNS)에 호스트 이름을 지정하면 차단이 우회됩니다. "끄기" 또는 "자동"으로 두세요.
 - 브라우저의 **보안 DNS(DoH)**에 직접 제공자를 지정한 경우에도 우회됩니다.
 - Android는 VPN을 한 번에 하나만 허용하므로 다른 VPN 앱과 같이 쓸 수 없습니다.
+- 휴대폰 **시계를 바꾸면** 하루 사용 시간 제한이 초기화될 수 있습니다. 시간 설정은 "자동"으로 두세요.
 - 자신이 설정한 차단은 자신이 끌 수 있습니다. 더 강하게 막고 싶다면 설정 → 네트워크 → VPN에서 **상시 VPN**과 **VPN 없는 연결 차단**을 켜세요.
 
 ## 빌드
@@ -67,7 +68,15 @@ DNS로는 브라우저에서 실제로 페이지를 보고 있는 시간을 알 
 ./gradlew assembleRelease     # app/build/outputs/apk/release/app-release.apk (약 1.5 MB, 더 빠름)
 ```
 
-release 빌드는 개인 설치용으로 디버그 키로 서명됩니다. 배포하려면 자신의 키로 바꾸세요.
+release 빌드는 기본적으로 디버그 키로 서명됩니다. CI의 디버그 키는 빌드마다 달라서 새 APK를 업데이트로 설치할 수 없으니, 고정 키를 쓰려면:
+
+```bash
+keytool -genkeypair -v -keystore release.jks -keyalg RSA -keysize 4096 -validity 10000 -alias siteblocker
+export SITEBLOCKER_KEYSTORE=$PWD/release.jks SITEBLOCKER_KEYSTORE_PASSWORD=... SITEBLOCKER_KEY_ALIAS=siteblocker SITEBLOCKER_KEY_PASSWORD=...
+./gradlew assembleRelease
+```
+
+GitHub Actions에서는 저장소 Secrets에 `KEYSTORE_BASE64`(`base64 -w0 release.jks` 결과), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`를 넣으면 됩니다. 키 파일은 절대 커밋하지 마세요.
 
 GitHub에 푸시하면 Actions가 APK를 빌드해 아티팩트로 올립니다. `v0.1.0` 같은 태그를 푸시하면 Release에 APK가 첨부됩니다.
 

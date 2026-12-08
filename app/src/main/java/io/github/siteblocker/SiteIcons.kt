@@ -30,6 +30,8 @@ object SiteIcons {
     private const val TIMEOUT_MS = 6_000
     private const val MAX_BYTES = 512 * 1024
     private const val ICON_PX = 96
+    /** Larger than any real favicon; anything bigger is refused unread. */
+    private const val MAX_SIDE = 1024
     /** A site with no icon anywhere is asked again after this long. */
     private const val RETRY_MISSING_MS = 3L * 24 * 60 * 60 * 1000
 
@@ -45,8 +47,12 @@ object SiteIcons {
     /** The icon if it's already in memory, for the first frame. */
     fun cached(domain: String): ImageBitmap? = memory.get(domain)
 
+    /** Names are checked before they go into a URL or a file name. */
+    private val SAFE_DOMAIN = Regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
+
     /** The icon for [domain] from memory, disk or the network; null if there is none. */
     suspend fun load(context: Context, domain: String): ImageBitmap? {
+        if (!SAFE_DOMAIN.matches(domain)) return null
         memory.get(domain)?.let { return it }
         val app = context.applicationContext
         // One request per domain, however many rows ask at once.
@@ -108,7 +114,14 @@ object SiteIcons {
                 }
                 out.toByteArray()
             }
-            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+            // Read the size first: a tiny file can claim a huge image and exhaust memory.
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || bounds.outWidth > MAX_SIDE || bounds.outHeight > MAX_SIDE) return null
+            var sample = 1
+            while (bounds.outWidth / (sample * 2) >= ICON_PX && bounds.outHeight / (sample * 2) >= ICON_PX) sample *= 2
+            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+                ?: return null
             // A 1-2 px image is a placeholder, not an icon.
             if (bitmap.width < 8 || bitmap.height < 8) return null
             // Shown at most 40 dp; larger only costs memory and disk.

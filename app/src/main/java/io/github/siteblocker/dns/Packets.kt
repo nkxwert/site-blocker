@@ -262,6 +262,27 @@ object Packets {
         return buildIp(query.dstAddr, query.srcAddr, PROTO_UDP, udp, 6)
     }
 
+    /**
+     * True if [response] answers [query]: same ID and the same question (names
+     * compared without case). A forged or stray reply has to match both.
+     */
+    fun answers(query: ByteArray, response: ByteArray, length: Int = response.size): Boolean {
+        if (query.size < 12 || length < 12) return false
+        if (query[0] != response[0] || query[1] != response[1]) return false
+        if ((response[2].toInt() and 0x80) == 0) return false // not a response
+        if (u16(query, 4) != u16(response, 4)) return false
+        val questionEnd = readQuestion(query)?.second ?: return false
+        if (length < questionEnd) return false
+        for (i in 12 until questionEnd) {
+            val a = query[i].toInt() and 0xFF
+            val b = response[i].toInt() and 0xFF
+            if (a != b && lower(a) != lower(b)) return false
+        }
+        return true
+    }
+
+    private fun lower(c: Int) = if (c in 'A'.code..'Z'.code) c + 32 else c
+
     /** True if the DNS message has the TC (truncated) flag set. */
     fun isTruncated(dns: ByteArray, length: Int = dns.size): Boolean =
         length >= 12 && (dns[2].toInt() and 0x02) != 0

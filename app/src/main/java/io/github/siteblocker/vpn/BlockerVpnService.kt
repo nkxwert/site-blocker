@@ -343,11 +343,7 @@ class BlockerVpnService : VpnService() {
                         continue
                     }
                     // Only accept an answer to this query from a resolver we asked.
-                    if (reply.address !in asked || reply.length < 12 ||
-                        response[0] != query[0] || response[1] != query[1]
-                    ) {
-                        continue
-                    }
+                    if (reply.address !in asked || !Packets.answers(query, response, reply.length)) continue
                     var dns = response.copyOf(reply.length)
                     if (Packets.isTruncated(dns)) dns = forwardTcp(query, reply.address) ?: dns
                     if (maxTtl != null) Packets.clampTtl(dns, maxTtl)
@@ -377,7 +373,7 @@ class BlockerVpnService : VpnService() {
             val input = DataInputStream(socket.getInputStream())
             val dns = ByteArray(input.readUnsignedShort())
             input.readFully(dns)
-            dns.takeIf { it.size >= 12 && it[0] == query[0] && it[1] == query[1] }
+            dns.takeIf { Packets.answers(query, it) }
         }
     } catch (e: IOException) {
         Log.d(TAG, "TCP query to $server failed: ${e.message}")

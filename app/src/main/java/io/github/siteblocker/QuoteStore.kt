@@ -18,6 +18,7 @@ object QuoteStore {
     private const val KEY_BUILT_IN = "include_built_in" // before per-quote choice
     private const val KEY_HIDDEN = "hidden_built_in"
     const val MAX_LENGTH = 200
+    const val MAX_QUOTES = 500
 
     private lateinit var prefs: SharedPreferences
 
@@ -50,7 +51,7 @@ object QuoteStore {
     /** Returns false if [text] is blank or already in the list. */
     fun add(text: String, author: String): Boolean {
         val quote = clean(text, author) ?: return false
-        if (_custom.value.any { it.text == quote.text }) return false
+        if (_custom.value.size >= MAX_QUOTES || _custom.value.any { it.text == quote.text }) return false
         _custom.value = _custom.value + quote
         save()
         return true

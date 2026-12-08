@@ -22,11 +22,23 @@ android {
         versionName = "0.1.0"
     }
 
+    // A fixed release key, if one is provided (see README), so every build can
+    // update the last one. Without it the release build is signed with the debug key.
+    val releaseKeystore = System.getenv("SITEBLOCKER_KEYSTORE")?.let(::file)?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("SITEBLOCKER_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("SITEBLOCKER_KEY_ALIAS")
+                keyPassword = System.getenv("SITEBLOCKER_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Signed with the debug key so the small, fast build can be sideloaded
-            // for personal use. Use your own key before publishing it anywhere.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
