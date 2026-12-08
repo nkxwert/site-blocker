@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
@@ -62,6 +63,7 @@ fun SettingsScreen(
     actions: UiActions,
     onBack: () -> Unit,
     onOpenLimits: () -> Unit,
+    onOpenQuotes: () -> Unit,
     guard: (Confirm) -> Unit,
 ) {
     var input by rememberSaveable { mutableStateOf("") }
@@ -236,6 +238,17 @@ fun SettingsScreen(
                                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
                             )
                             QuoteLangPicker(state.quoteLang, actions.onQuoteLangChanged)
+                            RowDivider()
+                            NavRow(
+                                icon = rememberVectorPainter(Icons.Filled.Edit),
+                                title = stringResource(R.string.quotes_custom_title),
+                                description = if (state.customQuotes.isEmpty()) {
+                                    stringResource(R.string.quotes_custom_desc)
+                                } else {
+                                    pluralStringResource(R.plurals.custom_quotes_count, state.customQuotes.size, state.customQuotes.size)
+                                },
+                                onClick = onOpenQuotes,
+                            )
                         }
                     }
                 }

@@ -44,6 +44,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -79,12 +80,13 @@ fun HomeScreen(
     state: UiState,
     actions: UiActions,
     onOpenSettings: () -> Unit,
+    onOpenHistory: () -> Unit,
     guard: (Confirm) -> Unit,
     now: Long,
 ) {
     val stopTitle = stringResource(R.string.confirm_stop_title)
     val stopMessage = stringResource(R.string.confirm_stop_message)
-    val quotes = rememberQuotes(state.quoteLang)
+    val quotes = LocalQuotes.current
     // -1 until the button is first pressed; then a new quote on every press.
     var quote by rememberSaveable { mutableIntStateOf(-1) }
     val recent = state.stats.values
@@ -99,6 +101,9 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.SemiBold) },
                 actions = {
+                    IconButton(onClick = onOpenHistory) {
+                        Icon(Icons.Filled.DateRange, contentDescription = stringResource(R.string.history_title))
+                    }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
                     }

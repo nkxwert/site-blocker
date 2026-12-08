@@ -119,4 +119,26 @@
     <string name="lang_auto">기기 설정</string>
     <string name="icons_title">사이트 아이콘</string>
     <string name="icons_desc">목록에 사이트 아이콘을 보여줘요. 아이콘은 Google(안 되면 DuckDuckGo)에서 받아오고, 사이트 주소만 전달돼요</string>
+    <string name="history_title">기록</string>
+    <string name="history_month">%1$d년 %2$s</string>
+    <string name="history_prev">이전 달</string>
+    <string name="history_next">다음 달</string>
+    <string name="history_used">제한 사이트 %s 사용</string>
+    <string name="history_day_empty">이 날은 막힌 접속이 없어요</string>
+    <string name="history_note">같은 사이트를 10초 안에 여러 번 열면 한 번으로 세요. 기록은 이 휴대폰에만 400일 동안 보관돼요.</string>
+    <plurals name="history_blocks">
+        <item quantity="other">%d회 막음</item>
+    </plurals>
+    <string name="quotes_custom_title">내 명언</string>
+    <string name="quotes_custom_desc">직접 고른 명언을 넣을 수 있어요</string>
+    <plurals name="custom_quotes_count">
+        <item quantity="other">내 명언 %d개</item>
+    </plurals>
+    <string name="quotes_mine">넣은 명언</string>
+    <string name="quote_text_hint">명언</string>
+    <string name="quote_author_hint">말한 사람 (선택)</string>
+    <string name="quote_duplicate">이미 넣은 명언이에요</string>
+    <string name="quotes_builtin_title">기본 명언도 보기</string>
+    <string name="quotes_builtin_desc">끄면 내가 넣은 명언만 나와요</string>
+    <string name="quotes_custom_empty">아직 넣은 명언이 없어요</string>
 </resources>

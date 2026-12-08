@@ -13,6 +13,7 @@ import android.system.StructPollfd
 import android.util.Log
 import io.github.siteblocker.BlockEvents
 import io.github.siteblocker.BlocklistStore
+import io.github.siteblocker.History
 import io.github.siteblocker.Limits
 import io.github.siteblocker.R
 import io.github.siteblocker.dns.Bypass
@@ -308,6 +309,7 @@ class BlockerVpnService : VpnService() {
                 Log.d(TAG, "blocked ${query.domain}")
                 write(Packets.buildBlockedResponse(query))
                 val attempt = BlockEvents.record(rule)
+                if (attempt != null) History.recordBlock(rule)
                 if (attempt != null && BlocklistStore.notifyOnBlock.value) {
                     notifier.notifyBlocked(attempt)
                 }

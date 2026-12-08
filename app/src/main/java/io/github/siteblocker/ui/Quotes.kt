@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import android.content.res.Configuration
 import io.github.siteblocker.BlocklistStore
 import io.github.siteblocker.R
+import io.github.siteblocker.UserQuote
 import java.util.Locale
 import kotlin.random.Random
 
@@ -37,10 +39,14 @@ data class Quote(val text: String, val author: String)
  * Read through a locale-overridden context so the choice doesn't depend on the app's language.
  */
 @Composable
-fun rememberQuotes(lang: String): List<Quote> {
+fun rememberQuotes(
+    lang: String,
+    custom: List<UserQuote> = emptyList(),
+    includeBuiltIn: Boolean = true,
+): List<Quote> {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    return remember(lang, configuration) {
+    val builtIn = remember(lang, configuration) {
         val res = if (lang == BlocklistStore.QUOTES_AUTO) {
             context.resources
         } else {
@@ -49,7 +55,17 @@ fun rememberQuotes(lang: String): List<Quote> {
         }
         res.getStringArray(R.array.quote_texts).zip(res.getStringArray(R.array.quote_authors), ::Quote)
     }
+    return remember(builtIn, custom, includeBuiltIn) { combineQuotes(builtIn, custom, includeBuiltIn) }
 }
+
+/** The user's own quotes, plus the built-in ones unless turned off (they're kept when there are none of the user's). */
+fun combineQuotes(builtIn: List<Quote>, custom: List<UserQuote>, includeBuiltIn: Boolean): List<Quote> {
+    val own = custom.map { Quote(it.text, it.author) }
+    return if (includeBuiltIn || own.isEmpty()) builtIn + own else own
+}
+
+/** The quotes to show, as chosen in the settings; provided by [AppContent]. */
+val LocalQuotes = staticCompositionLocalOf { emptyList<Quote>() }
 
 /** A random index other than [current], so pressing again always shows something new. */
 fun nextQuote(current: Int, size: Int, random: Random = Random.Default): Int {

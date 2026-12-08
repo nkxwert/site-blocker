@@ -17,6 +17,7 @@ class BootReceiver : BroadcastReceiver() {
         }
         BlocklistStore.init(context)
         Limits.init(context)
+        History.init(context)
         // prepare() returns null only while the user's VPN consent is still in place.
         if (!BlocklistStore.wantOn || VpnService.prepare(context) != null) return
         try {

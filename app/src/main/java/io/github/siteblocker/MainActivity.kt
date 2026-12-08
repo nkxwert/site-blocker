@@ -60,6 +60,9 @@ class MainActivity : ComponentActivity() {
         onShowQuotesChanged = BlocklistStore::setShowQuotes,
         onQuoteLangChanged = BlocklistStore::setQuoteLang,
         onShowIconsChanged = BlocklistStore::setShowIcons,
+        onAddQuote = QuoteStore::add,
+        onRemoveQuote = QuoteStore::remove,
+        onIncludeBuiltInQuotesChanged = QuoteStore::setIncludeBuiltIn,
         )
     }
 

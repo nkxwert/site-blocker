@@ -151,6 +151,7 @@ object Limits {
 
     private fun saveUsage(change: (Map<String, Usage>) -> Map<String, Usage>) {
         _usage.update(change)
+        for ((rule, u) in _usage.value) History.setUsed(u.day, rule, u.usedMs)
         val json = JSONObject()
         for ((rule, u) in _usage.value) {
             json.put(

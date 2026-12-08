@@ -135,4 +135,28 @@
     <string name="lang_en" translatable="false">English</string>
     <string name="icons_title">Site icons</string>
     <string name="icons_desc">Show each site\'s icon. Icons come from Google (or DuckDuckGo), which sees only the site\'s address</string>
+    <string name="history_title">History</string>
+    <string name="history_month">%2$s %1$d</string>
+    <string name="history_prev">Previous month</string>
+    <string name="history_next">Next month</string>
+    <string name="history_used">%s on limited sites</string>
+    <string name="history_day_empty">Nothing was blocked this day</string>
+    <string name="history_note">Opening the same site several times within 10 seconds counts once. History stays on this phone for 400 days.</string>
+    <plurals name="history_blocks">
+        <item quantity="one">Blocked %d time</item>
+        <item quantity="other">Blocked %d times</item>
+    </plurals>
+    <string name="quotes_custom_title">My quotes</string>
+    <string name="quotes_custom_desc">Add quotes of your own</string>
+    <plurals name="custom_quotes_count">
+        <item quantity="one">%d quote of your own</item>
+        <item quantity="other">%d quotes of your own</item>
+    </plurals>
+    <string name="quotes_mine">Your quotes</string>
+    <string name="quote_text_hint">Quote</string>
+    <string name="quote_author_hint">Who said it (optional)</string>
+    <string name="quote_duplicate">You already added this one</string>
+    <string name="quotes_builtin_title">Include built-in quotes</string>
+    <string name="quotes_builtin_desc">Turn off to see only your own</string>
+    <string name="quotes_custom_empty">No quotes of your own yet</string>
 </resources>

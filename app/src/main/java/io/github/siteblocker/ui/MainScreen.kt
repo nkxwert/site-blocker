@@ -18,6 +18,10 @@ import androidx.compose.runtime.setValue
 import io.github.siteblocker.BlockEvents
 import io.github.siteblocker.BlockStat
 import io.github.siteblocker.BlocklistStore
+import io.github.siteblocker.DayRecord
+import io.github.siteblocker.History
+import io.github.siteblocker.QuoteStore
+import io.github.siteblocker.UserQuote
 import io.github.siteblocker.Limits
 import io.github.siteblocker.Usage
 import io.github.siteblocker.dns.Companions
@@ -43,6 +47,9 @@ data class UiState(
     val showQuotes: Boolean = true,
     val quoteLang: String = BlocklistStore.QUOTES_AUTO,
     val showIcons: Boolean = false,
+    val customQuotes: List<UserQuote> = emptyList(),
+    val includeBuiltInQuotes: Boolean = true,
+    val history: Map<Long, DayRecord> = emptyMap(),
 )
 
 class UiActions(
@@ -62,10 +69,13 @@ class UiActions(
     val onShowQuotesChanged: (Boolean) -> Unit = {},
     val onQuoteLangChanged: (String) -> Unit = {},
     val onShowIconsChanged: (Boolean) -> Unit = {},
+    val onAddQuote: (text: String, author: String) -> Boolean = { _, _ -> false },
+    val onRemoveQuote: (UserQuote) -> Unit = {},
+    val onIncludeBuiltInQuotesChanged: (Boolean) -> Unit = {},
 )
 
 /** Screens in navigation order; going to a higher one slides forward. */
-enum class Screen { Home, Settings, Limits }
+enum class Screen { Home, History, Settings, Limits, Quotes }
 
 /** Collects the live state from the stores and shows the app. */
 @Composable
@@ -88,6 +98,9 @@ fun MainScreen(notificationsAllowed: Boolean, privateDnsStrict: Boolean, actions
         showQuotes = BlocklistStore.showQuotes.collectAsState().value,
         quoteLang = BlocklistStore.quoteLang.collectAsState().value,
         showIcons = BlocklistStore.showIcons.collectAsState().value,
+        customQuotes = QuoteStore.custom.collectAsState().value,
+        includeBuiltInQuotes = QuoteStore.includeBuiltIn.collectAsState().value,
+        history = History.days.collectAsState().value,
     )
     AppContent(state, actions)
 }
@@ -96,15 +109,19 @@ fun MainScreen(notificationsAllowed: Boolean, privateDnsStrict: Boolean, actions
 fun AppContent(state: UiState, actions: UiActions, start: Screen = Screen.Home, now: Long? = null) {
     var screen by rememberSaveable { mutableStateOf(start) }
     BackHandler(enabled = screen != Screen.Home) {
-        screen = if (screen == Screen.Limits) Screen.Settings else Screen.Home
+        screen = when (screen) {
+            Screen.Limits, Screen.Quotes -> Screen.Settings
+            else -> Screen.Home
+        }
     }
 
     // Anything that loosens protection goes through here and waits for a long hold.
     var pending by remember { mutableStateOf<Confirm?>(null) }
     val guard: (Confirm) -> Unit = { if (state.holdSeconds <= 0) it.action() else pending = it }
-    pending?.let { HoldToConfirmDialog(it, state.holdSeconds, state.showQuotes, state.quoteLang, onDismiss = { pending = null }) }
+    val quotes = rememberQuotes(state.quoteLang, state.customQuotes, state.includeBuiltInQuotes)
 
-    CompositionLocalProvider(LocalShowSiteIcons provides state.showIcons) {
+    CompositionLocalProvider(LocalShowSiteIcons provides state.showIcons, LocalQuotes provides quotes) {
+        pending?.let { HoldToConfirmDialog(it, state.holdSeconds, state.showQuotes, onDismiss = { pending = null }) }
         AnimatedContent(
             targetState = screen,
             transitionSpec = {
@@ -119,6 +136,7 @@ fun AppContent(state: UiState, actions: UiActions, start: Screen = Screen.Home, 
                     state = state,
                     actions = actions,
                     onOpenSettings = { screen = Screen.Settings },
+                    onOpenHistory = { screen = Screen.History },
                     guard = guard,
                     now = now ?: rememberTickingNow(),
                 )
@@ -127,7 +145,18 @@ fun AppContent(state: UiState, actions: UiActions, start: Screen = Screen.Home, 
                     actions = actions,
                     onBack = { screen = Screen.Home },
                     onOpenLimits = { screen = Screen.Limits },
+                    onOpenQuotes = { screen = Screen.Quotes },
                     guard = guard,
+                )
+                Screen.History -> HistoryScreen(
+                    history = state.history,
+                    onBack = { screen = Screen.Home },
+                    today = History.dayOf(now ?: System.currentTimeMillis()),
+                )
+                Screen.Quotes -> QuotesScreen(
+                    state = state,
+                    actions = actions,
+                    onBack = { screen = Screen.Settings },
                 )
                 Screen.Limits -> LimitsScreen(
                     state = state,
