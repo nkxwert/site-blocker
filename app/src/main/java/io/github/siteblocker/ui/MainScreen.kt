@@ -11,11 +11,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.github.siteblocker.BlockEvents
 import io.github.siteblocker.BlockStat
 import io.github.siteblocker.BlocklistStore
+import io.github.siteblocker.Limits
+import io.github.siteblocker.Usage
 import io.github.siteblocker.vpn.BlockerVpnService
 
 /** Snapshot of everything the screens show; kept apart from the stores so it can be faked. */
@@ -29,6 +32,11 @@ data class UiState(
     val blockBypass: Boolean,
     val privateDnsStrict: Boolean,
     val companionCount: (String) -> Int = { 0 },
+    /** Daily allowance in minutes for time-limited sites. */
+    val limits: Map<String, Int> = emptyMap(),
+    val usage: Map<String, Usage> = emptyMap(),
+    /** Seconds a button must be held to loosen protection; 0 = no hold. */
+    val holdSeconds: Int = Limits.DEFAULT_HOLD_SECONDS,
 )
 
 class UiActions(
@@ -41,6 +49,10 @@ class UiActions(
     val onBlockBypassChanged: (Boolean) -> Unit = {},
     val onOpenPrivateDnsSettings: () -> Unit = {},
     val onOpenVpnSettings: () -> Unit = {},
+    val onSetLimit: (String, Int?) -> Unit = { _, _ -> },
+    val onOpenSite: (String) -> Unit = {},
+    val onLockSite: (String) -> Unit = {},
+    val onHoldSecondsChanged: (Int) -> Unit = {},
 )
 
 enum class Screen { Home, Settings }
@@ -58,6 +70,9 @@ fun MainScreen(notificationsAllowed: Boolean, privateDnsStrict: Boolean, actions
         blockBypass = BlocklistStore.blockBypass.collectAsState().value,
         privateDnsStrict = privateDnsStrict,
         companionCount = BlocklistStore::companionCount,
+        limits = Limits.limits.collectAsState().value,
+        usage = Limits.usage.collectAsState().value,
+        holdSeconds = Limits.holdSeconds.collectAsState().value,
     )
     AppContent(state, actions)
 }
@@ -66,6 +81,11 @@ fun MainScreen(notificationsAllowed: Boolean, privateDnsStrict: Boolean, actions
 fun AppContent(state: UiState, actions: UiActions, start: Screen = Screen.Home, now: Long? = null) {
     var screen by rememberSaveable { mutableStateOf(start) }
     BackHandler(enabled = screen != Screen.Home) { screen = Screen.Home }
+
+    // Anything that loosens protection goes through here and waits for a long hold.
+    var pending by remember { mutableStateOf<Confirm?>(null) }
+    val guard: (Confirm) -> Unit = { if (state.holdSeconds <= 0) it.action() else pending = it }
+    pending?.let { HoldToConfirmDialog(it, state.holdSeconds, onDismiss = { pending = null }) }
 
     AnimatedContent(
         targetState = screen,
@@ -81,12 +101,16 @@ fun AppContent(state: UiState, actions: UiActions, start: Screen = Screen.Home, 
                 state = state,
                 actions = actions,
                 onOpenSettings = { screen = Screen.Settings },
-                now = now ?: rememberTickingNow(),
+                guard = guard,
+                now = now ?: rememberTickingNow(
+                    if (state.usage.values.any { it.openUntil > System.currentTimeMillis() }) 1_000 else 30_000,
+                ),
             )
             Screen.Settings -> SettingsScreen(
                 state = state,
                 actions = actions,
                 onBack = { screen = Screen.Home },
+                guard = guard,
             )
         }
     }

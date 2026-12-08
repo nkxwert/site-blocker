@@ -26,17 +26,57 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.siteblocker.R
+import io.github.siteblocker.dns.Domains
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(state: UiState, actions: UiActions, onBack: () -> Unit) {
+fun SettingsScreen(state: UiState, actions: UiActions, onBack: () -> Unit, guard: (Confirm) -> Unit) {
     var input by rememberSaveable { mutableStateOf("") }
     var invalid by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val removeTitle = stringResource(R.string.confirm_remove_title)
+    val removeMessage = stringResource(R.string.confirm_remove_message)
+    val limitTitle = stringResource(R.string.confirm_limit_title)
+    val limitMessage = stringResource(R.string.confirm_limit_message)
+    val weakenTitle = stringResource(R.string.confirm_weaken_title)
+    val weakenMessage = stringResource(R.string.confirm_weaken_message)
+    val holdTitle = stringResource(R.string.confirm_hold_title)
+    val holdMessage = stringResource(R.string.confirm_hold_message)
+
+    editing?.let { domain ->
+        val current = state.limits[domain]
+        LimitDialog(
+            domain = domain,
+            current = current,
+            onDismiss = { editing = null },
+            onPick = { minutes ->
+                editing = null
+                if (loosensLimit(current, minutes)) {
+                    guard(Confirm(limitTitle.format(Domains.display(domain)), limitMessage) { actions.onSetLimit(domain, minutes) })
+                } else {
+                    actions.onSetLimit(domain, minutes)
+                }
+            },
+        )
+    }
+    /** Turning a protection off needs a hold; turning it on doesn't. */
+    fun weaken(enabled: Boolean, apply: (Boolean) -> Unit) {
+        if (enabled) apply(true) else guard(Confirm(weakenTitle, weakenMessage) { apply(false) })
+    }
     val submit: () -> Unit = {
         if (actions.onAdd(input)) input = "" else invalid = true
     }
@@ -94,9 +134,36 @@ fun SettingsScreen(state: UiState, actions: UiActions, onBack: () -> Unit) {
                             domain = domain,
                             stat = state.stats[domain],
                             companions = if (state.blockRelated) state.companionCount(domain) else 0,
-                            onRemove = actions.onRemove,
+                            limitMinutes = state.limits[domain],
+                            onClick = { editing = domain },
+                            onRemove = {
+                                guard(Confirm(removeTitle.format(Domains.display(it)), removeMessage) { actions.onRemove(it) })
+                            },
                         )
                     }
+                }
+            }
+
+            item { SectionTitle(stringResource(R.string.section_limits)) }
+            item {
+                Group {
+                    Text(
+                        text = stringResource(R.string.limits_desc),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    RowDivider()
+                    HoldSecondsRow(
+                        selected = state.holdSeconds,
+                        onPick = { s ->
+                            if (s > state.holdSeconds) {
+                                actions.onHoldSecondsChanged(s)
+                            } else {
+                                guard(Confirm(holdTitle, holdMessage) { actions.onHoldSecondsChanged(s) })
+                            }
+                        },
+                    )
                 }
             }
 
@@ -108,7 +175,7 @@ fun SettingsScreen(state: UiState, actions: UiActions, onBack: () -> Unit) {
                         title = stringResource(R.string.related_title),
                         description = stringResource(R.string.related_desc),
                         checked = state.blockRelated,
-                        onChange = actions.onBlockRelatedChanged,
+                        onChange = { weaken(it, actions.onBlockRelatedChanged) },
                     )
                     RowDivider()
                     SwitchRow(
@@ -116,7 +183,7 @@ fun SettingsScreen(state: UiState, actions: UiActions, onBack: () -> Unit) {
                         title = stringResource(R.string.bypass_title),
                         description = stringResource(R.string.bypass_desc),
                         checked = state.blockBypass,
-                        onChange = actions.onBlockBypassChanged,
+                        onChange = { weaken(it, actions.onBlockBypassChanged) },
                     )
                     RowDivider()
                     NavRow(
@@ -146,5 +213,33 @@ fun SettingsScreen(state: UiState, actions: UiActions, onBack: () -> Unit) {
 
             item { DnsNote() }
         }
+    }
+}
+
+@Composable
+private fun HoldSecondsRow(selected: Int, onPick: (Int) -> Unit) {
+    Column {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    painterResource(R.drawable.ic_timer),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(16.dp))
+            Column {
+                Text(stringResource(R.string.hold_setting_title), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = stringResource(R.string.hold_setting_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        HoldSecondsPicker(selected, onPick)
     }
 }

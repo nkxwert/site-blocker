@@ -2,6 +2,8 @@ package io.github.siteblocker.vpn
 
 import android.content.Intent
 import android.net.VpnService
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.system.ErrnoException
 import android.system.Os
@@ -10,6 +12,7 @@ import android.system.StructPollfd
 import android.util.Log
 import io.github.siteblocker.BlockEvents
 import io.github.siteblocker.BlocklistStore
+import io.github.siteblocker.Limits
 import io.github.siteblocker.R
 import io.github.siteblocker.dns.Bypass
 import io.github.siteblocker.dns.DnsQuery
@@ -44,6 +47,9 @@ class BlockerVpnService : VpnService() {
     companion object {
         const val ACTION_START = "io.github.siteblocker.action.START"
         const val ACTION_STOP = "io.github.siteblocker.action.STOP"
+        /** Ends an open time-limit session early; the site is named by [EXTRA_RULE]. */
+        const val ACTION_LOCK = "io.github.siteblocker.action.LOCK"
+        const val EXTRA_RULE = "rule"
 
         private const val TAG = "BlockerVpn"
         private const val VPN_ADDRESS = "192.0.2.2"
@@ -60,6 +66,12 @@ class BlockerVpnService : VpnService() {
     private val executor: ExecutorService = Executors.newFixedThreadPool(8)
     private var session: Session? = null
     private val notifier by lazy { BlockNotifier(this) }
+    private val sessions by lazy { SessionNotifier(this) }
+    private val handler = Handler(Looper.getMainLooper())
+    private val expire = Runnable {
+        // A session ran out: rebuilding the VPN charges it and flushes the DNS cache.
+        if (session != null) startSession()
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -67,6 +79,14 @@ class BlockerVpnService : VpnService() {
             stopSession()
             stopSelf()
             return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_LOCK) {
+            intent.getStringExtra(EXTRA_RULE)?.let { Limits.lock(it) }
+            if (session == null) {
+                refreshSessions()
+                stopSelf()
+                return START_NOT_STICKY
+            }
         }
         // ACTION_START, or a start by the system for "Always-on VPN".
         // Calling it while running rebuilds the interface, which also gives the
@@ -118,12 +138,26 @@ class BlockerVpnService : VpnService() {
         previous?.stop()
         BlocklistStore.wantOn = true
         _running.value = true
+        refreshSessions()
     }
 
     private fun stopSession() {
         session?.stop()
         session = null
         _running.value = false
+        handler.removeCallbacks(expire)
+        sessions.clear()
+    }
+
+    /** Charges finished time-limit sessions, updates their notifications, and wakes at the next end. */
+    private fun refreshSessions() {
+        Limits.settle()
+        val open = Limits.openSessions()
+        sessions.sync(open)
+        handler.removeCallbacks(expire)
+        open.values.minOrNull()?.let { end ->
+            handler.postDelayed(expire, maxOf(0, end - System.currentTimeMillis()) + 500)
+        }
     }
 
     /** One tun interface and the thread that reads from it. */
@@ -191,7 +225,7 @@ class BlockerVpnService : VpnService() {
                 write(Packets.buildBlockedResponse(query))
                 return
             }
-            val rule = BlocklistStore.matchingRule(query.domain)
+            val rule = BlocklistStore.matchingRule(query.domain)?.takeUnless { Limits.isOpen(it) }
             if (rule != null) {
                 Log.d(TAG, "blocked ${query.domain}")
                 write(Packets.buildBlockedResponse(query))

@@ -56,4 +56,65 @@
     <string name="private_dns_title">Private DNS is bypassing the blocker</string>
     <string name="private_dns_desc">Private DNS is set to a provider hostname, so lookups skip SiteBlocker and no site is blocked. Set it to Off or Automatic.</string>
     <string name="private_dns_fix">Open settings</string>
+    <plurals name="notif_locked_text">
+        <item quantity="one">This site is locked. Open it in SiteBlocker to use your last minute today.</item>
+        <item quantity="other">This site is locked. Open it in SiteBlocker to use %1$d more minutes today.</item>
+    </plurals>
+    <plurals name="notif_used_up_text">
+        <item quantity="one">You\'ve used today\'s %1$d minute on this site.</item>
+        <item quantity="other">You\'ve used today\'s %1$d minutes on this site.</item>
+    </plurals>
+    <string name="channel_open">Open sites</string>
+    <string name="channel_open_desc">Countdown for a time-limited site you opened</string>
+    <string name="notif_open_title">%1$s is open</string>
+    <string name="notif_open_text">It will be blocked again when time is up</string>
+    <string name="lock_now">Lock now</string>
+    <string name="hold_button">Hold</string>
+    <string name="hold_hint">Keep holding until the ring fills. Letting go starts over.</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="limit_dialog_title">Time limit for %1$s</string>
+    <string name="limit_dialog_desc">A site with a daily limit stays blocked until you open it from the home screen. It then stays open until today\'s time runs out or you lock it.</string>
+    <string name="always_blocked">Always blocked</string>
+    <plurals name="daily_limit">
+        <item quantity="one">%1$d min a day</item>
+        <item quantity="other">%1$d min a day</item>
+    </plurals>
+    <string name="hold_off">Off</string>
+    <plurals name="minutes_short">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <plurals name="seconds_short">
+        <item quantity="one">%1$d s</item>
+        <item quantity="other">%1$d s</item>
+    </plurals>
+    <string name="open_left">Open · %1$s left</string>
+    <string name="used_up_today">Used up for today</string>
+    <plurals name="minutes_left">
+        <item quantity="one">%1$d min left of %2$d</item>
+        <item quantity="other">%1$d min left of %2$d</item>
+    </plurals>
+    <string name="lock">Lock</string>
+    <string name="open">Open</string>
+    <string name="allowance_title">Today\'s allowance</string>
+    <string name="confirm_stop_title">Turn off blocking?</string>
+    <string name="confirm_stop_message">Every site on your list will open again.</string>
+    <string name="confirm_open_title">Open %1$s?</string>
+    <plurals name="confirm_open_message">
+        <item quantity="one">It stays open for the %1$d minute you have left today, or until you lock it.</item>
+        <item quantity="other">It stays open for the %1$d minutes you have left today, or until you lock it.</item>
+    </plurals>
+    <string name="confirm_remove_title">Remove %1$s?</string>
+    <string name="confirm_remove_message">The site will no longer be blocked.</string>
+    <string name="confirm_limit_title">More time for %1$s?</string>
+    <string name="confirm_limit_message">You\'re giving yourself more time on this site.</string>
+    <string name="confirm_weaken_title">Weaken blocking?</string>
+    <string name="confirm_weaken_message">Turning this off makes the blocker easier to get around.</string>
+    <string name="confirm_hold_title">Shorten the hold?</string>
+    <string name="confirm_hold_message">Changes like this will need less effort afterwards.</string>
+    <string name="section_limits">Time limits</string>
+    <string name="limits_desc">Tap a site in the list above to give it a daily time limit.</string>
+    <string name="hold_setting_title">Hold to change</string>
+    <string name="hold_setting_desc">Turning blocking off, opening a site, removing one or loosening a setting needs the button held this long</string>
 </resources>

@@ -34,7 +34,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,13 +55,15 @@ import io.github.siteblocker.R
 import io.github.siteblocker.dns.Domains
 import kotlinx.coroutines.delay
 
-/** Current time, refreshed every 30 s so relative times ("2 min. ago") stay right. */
+/** Current time, refreshed every [intervalMs] so relative times and countdowns stay right. */
 @Composable
-fun rememberTickingNow(): Long {
-    val time by produceState(System.currentTimeMillis()) {
+fun rememberTickingNow(intervalMs: Long = 30_000): Long {
+    var time by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(intervalMs) {
         while (true) {
-            delay(30_000)
-            value = System.currentTimeMillis()
+            val t = System.currentTimeMillis()
+            time = t
+            delay(intervalMs - t % intervalMs) // wake on the second, so countdowns tick evenly
         }
     }
     return time
@@ -192,7 +197,14 @@ fun SiteAvatar(domain: String, highlight: Boolean) {
 }
 
 @Composable
-fun DomainRow(domain: String, stat: BlockStat?, companions: Int, onRemove: (String) -> Unit) {
+fun DomainRow(
+    domain: String,
+    stat: BlockStat?,
+    companions: Int,
+    limitMinutes: Int?,
+    onClick: () -> Unit,
+    onRemove: (String) -> Unit,
+) {
     val scope = if (companions > 0) {
         pluralStringResource(R.plurals.includes_related, companions, companions)
     } else {
@@ -201,6 +213,7 @@ fun DomainRow(domain: String, stat: BlockStat?, companions: Int, onRemove: (Stri
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(onClick = onClick)
             .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -214,13 +227,12 @@ fun DomainRow(domain: String, stat: BlockStat?, companions: Int, onRemove: (Stri
                 overflow = TextOverflow.Ellipsis,
             )
             Row {
-                if (stat != null) {
-                    Text(
-                        text = pluralStringResource(R.plurals.blocked_times, stat.count, stat.count) + " · ",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                Text(
+                    text = limitLabel(limitMinutes) + " · ",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (limitMinutes != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium,
+                )
                 Text(
                     text = scope,
                     style = MaterialTheme.typography.bodySmall,

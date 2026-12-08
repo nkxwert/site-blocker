@@ -50,4 +50,58 @@
     <string name="private_dns_title">비공개 DNS 때문에 차단이 안 돼요</string>
     <string name="private_dns_desc">비공개 DNS에 호스트 이름이 지정되어 있어 SiteBlocker를 거치지 않아요. 꺼짐 또는 자동으로 바꿔 주세요.</string>
     <string name="private_dns_fix">설정 열기</string>
+    <plurals name="notif_locked_text">
+        <item quantity="other">잠겨 있어요. SiteBlocker에서 열면 오늘 %1$d분 더 쓸 수 있어요.</item>
+    </plurals>
+    <plurals name="notif_used_up_text">
+        <item quantity="other">오늘 허용 시간 %1$d분을 다 썼어요.</item>
+    </plurals>
+    <string name="channel_open">열어둔 사이트</string>
+    <string name="channel_open_desc">시간 제한 사이트를 열었을 때 남은 시간 표시</string>
+    <string name="notif_open_title">%1$s 열림</string>
+    <string name="notif_open_text">시간이 끝나면 다시 차단돼요</string>
+    <string name="lock_now">지금 잠그기</string>
+    <string name="hold_button">길게 누르기</string>
+    <string name="hold_hint">원이 다 찰 때까지 계속 누르세요. 손을 떼면 처음부터 다시 시작해요.</string>
+    <string name="cancel">취소</string>
+    <string name="save">저장</string>
+    <string name="limit_dialog_title">%1$s 시간 제한</string>
+    <string name="limit_dialog_desc">하루 허용 시간을 정하면 평소엔 차단되고, 홈 화면에서 열었을 때만 오늘 남은 시간 동안 열려요. 시간이 끝나거나 잠그면 다시 차단돼요.</string>
+    <string name="always_blocked">항상 차단</string>
+    <plurals name="daily_limit">
+        <item quantity="other">하루 %1$d분</item>
+    </plurals>
+    <string name="hold_off">끄기</string>
+    <plurals name="minutes_short">
+        <item quantity="other">%1$d분</item>
+    </plurals>
+    <plurals name="seconds_short">
+        <item quantity="other">%1$d초</item>
+    </plurals>
+    <string name="open_left">열림 · %1$s 남음</string>
+    <string name="used_up_today">오늘 시간을 다 썼어요</string>
+    <plurals name="minutes_left">
+        <item quantity="other">%2$d분 중 %1$d분 남음</item>
+    </plurals>
+    <string name="lock">잠그기</string>
+    <string name="open">열기</string>
+    <string name="allowance_title">오늘 허용 시간</string>
+    <string name="confirm_stop_title">차단을 끌까요?</string>
+    <string name="confirm_stop_message">목록에 있는 모든 사이트가 다시 열려요.</string>
+    <string name="confirm_open_title">%1$s 열기</string>
+    <plurals name="confirm_open_message">
+        <item quantity="other">오늘 남은 %1$d분 동안, 또는 잠글 때까지 열려요.</item>
+    </plurals>
+    <string name="confirm_remove_title">%1$s 삭제</string>
+    <string name="confirm_remove_message">이 사이트는 더 이상 차단되지 않아요.</string>
+    <string name="confirm_limit_title">%1$s 시간 늘리기</string>
+    <string name="confirm_limit_message">이 사이트에 쓸 수 있는 시간이 늘어나요.</string>
+    <string name="confirm_weaken_title">차단을 약하게 할까요?</string>
+    <string name="confirm_weaken_message">이 옵션을 끄면 차단을 우회하기 쉬워져요.</string>
+    <string name="confirm_hold_title">누르는 시간을 줄일까요?</string>
+    <string name="confirm_hold_message">앞으로 이런 변경을 더 쉽게 할 수 있게 돼요.</string>
+    <string name="section_limits">시간 제한</string>
+    <string name="limits_desc">위 차단 목록에서 사이트를 누르면 하루 허용 시간을 정할 수 있어요.</string>
+    <string name="hold_setting_title">변경할 때 길게 누르기</string>
+    <string name="hold_setting_desc">차단 끄기, 사이트 열기·삭제, 설정 완화는 버튼을 이 시간 동안 눌러야 돼요</string>
 </resources>

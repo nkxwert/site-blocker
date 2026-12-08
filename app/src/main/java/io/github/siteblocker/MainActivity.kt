@@ -61,6 +61,18 @@ class MainActivity : ComponentActivity() {
                         },
                         onOpenPrivateDnsSettings = { PrivateDns.openSettings(this) },
                         onOpenVpnSettings = ::openVpnSettings,
+                        onSetLimit = { rule, minutes ->
+                            Limits.setLimit(rule, minutes)
+                            reloadIfRunning()
+                        },
+                        onOpenSite = { rule ->
+                            if (Limits.open(rule)) reloadIfRunning()
+                        },
+                        onLockSite = { rule ->
+                            Limits.lock(rule)
+                            reloadIfRunning()
+                        },
+                        onHoldSecondsChanged = Limits::setHoldSeconds,
                     ),
                 )
             }

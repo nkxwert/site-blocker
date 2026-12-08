@@ -59,6 +59,7 @@ object BlocklistStore {
     fun remove(domain: String) {
         update(_domains.value - domain)
         BlockEvents.forget(domain)
+        Limits.remove(domain)
     }
 
     /** The entry that covers [domain] directly or through a companion, or null if it isn't blocked. */

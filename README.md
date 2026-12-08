@@ -13,6 +13,8 @@
 - **DNS 우회 막기**: 브라우저 보안 DNS(DoH) 제공자 이름과 Firefox canary 도메인에 NXDOMAIN 응답, 8.8.8.8·1.1.1.1 같은 공용 DNS 주소를 VPN으로 끌어와 53번 질의는 필터링하고 DoH/DoT TCP 연결은 즉시 RST
 - 비공개 DNS가 호스트 이름 모드면 경고와 설정 바로가기
 - 재부팅·앱 업데이트 후 자동으로 다시 켜짐
+- **사이트별 하루 허용 시간**: 평소엔 차단, 홈에서 "열기"를 누르면 오늘 남은 시간 동안만 열림. 시간이 끝나거나 잠그면 다시 차단, 자정에 초기화
+- **길게 눌러 확인**: 차단 끄기, 사이트 열기·삭제, 허용 시간 늘리기, 차단 강화 옵션 끄기, 누르는 시간 줄이기는 버튼을 N초(기본 30초, 끄기/10초/30초/1분/2분) 동안 계속 눌러야 실행. 손을 떼면 처음부터
 - 한글 도메인(IDN) 지원
 - 목록을 바꾸면 즉시 반영 (VPN을 다시 만들어 시스템 DNS 캐시를 비움)
 - 차단되면 알림으로 "youtube.com 차단됨 · SiteBlocker가 차단함"을 알려줌 (끌 수 있음)
@@ -36,6 +38,10 @@
 ## 차단 알림
 
 DNS 단계에서 막기 때문에 브라우저에는 "사이트에 연결할 수 없음" 같은 일반 오류만 보입니다. 대부분의 사이트가 HTTPS라 브라우저 안에 안내 페이지를 띄울 수 없어서, 대신 차단되는 순간 **헤드업 알림**으로 어떤 사이트를 SiteBlocker가 막았는지 알려줍니다. 한 번 페이지를 열 때 여러 DNS 요청이 나가므로 10초 안의 요청은 한 번으로 세고, 알림 팝업은 30초에 한 번까지만 띄웁니다 (그 사이에는 조용히 갱신). Android 13 이상에서는 알림 권한이 필요합니다.
+
+## 시간 제한
+
+DNS로는 브라우저에서 실제로 페이지를 보고 있는 시간을 알 수 없어서, "열어둔 시간"을 셉니다. 열기를 누르면 그날 남은 시간 동안 열리고, 일찍 잠그면 연 시간만큼만 차감됩니다. 열려 있는 동안은 남은 시간이 줄어드는 알림과 "지금 잠그기" 버튼이 표시됩니다. 시간이 끝나면 VPN을 다시 만들어 DNS 캐시를 비우지만, 이미 열려 있던 연결(재생 중인 영상 등)은 앱이 새로 연결할 때까지 이어질 수 있습니다.
 
 ## 알려진 한계
 
@@ -63,6 +69,7 @@ app/src/main/java/io/github/siteblocker/
 ├── MainActivity.kt         # VPN 권한 요청, 서비스 시작/중지
 ├── BlocklistStore.kt       # 차단 목록·설정 저장소 (StateFlow + SharedPreferences)
 ├── BlockEvents.kt          # 사이트별 차단 횟수 / 마지막 차단 시각
+├── Limits.kt               # 하루 허용 시간, 사용량, 길게 누르기 시간
 ├── BootReceiver.kt         # 재부팅·업데이트 후 자동 재시작
 ├── PrivateDns.kt           # 비공개 DNS(엄격 모드) 감지
 ├── dns/
@@ -72,11 +79,13 @@ app/src/main/java/io/github/siteblocker/
 │   └── Packets.kt          # IPv4/UDP/DNS 파싱, NXDOMAIN 응답, TCP RST 생성
 ├── vpn/
 │   ├── BlockerVpnService.kt
-│   └── BlockNotifier.kt    # "OO 차단됨" 알림
+│   ├── BlockNotifier.kt    # "OO 차단됨" 알림
+│   └── SessionNotifier.kt  # 열어둔 사이트 카운트다운 알림
 └── ui/
     ├── MainScreen.kt       # 화면 상태, 홈 ↔ 설정 전환
     ├── HomeScreen.kt       # 가운데 전원 버튼
     ├── SettingsScreen.kt   # 사이트 추가, 차단 강화 옵션, 알림
+    ├── LimitComponents.kt  # 길게 누르기 대화상자, 시간 제한 선택, 허용 시간 행
     ├── Components.kt
     └── Theme.kt
 ```

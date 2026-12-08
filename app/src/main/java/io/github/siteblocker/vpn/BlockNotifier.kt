@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.siteblocker.BlockStat
+import io.github.siteblocker.Limits
 import io.github.siteblocker.MainActivity
 import io.github.siteblocker.R
 import io.github.siteblocker.dns.Domains
@@ -67,7 +68,16 @@ class BlockNotifier(private val context: Context) {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = context.resources.getQuantityString(R.plurals.notif_blocked_text, stat.count, stat.count)
+        val res = context.resources
+        val limit = Limits.limits.value[stat.rule]
+        val text = when {
+            limit == null -> res.getQuantityString(R.plurals.notif_blocked_text, stat.count, stat.count)
+            Limits.remainingMs(stat.rule) > 0 -> {
+                val left = ((Limits.remainingMs(stat.rule) + 59_999) / 60_000).toInt()
+                res.getQuantityString(R.plurals.notif_locked_text, left, left)
+            }
+            else -> res.getQuantityString(R.plurals.notif_used_up_text, limit, limit)
+        }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_blocked)
             .setColor(ContextCompat.getColor(context, R.color.brand))

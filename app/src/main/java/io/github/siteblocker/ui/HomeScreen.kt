@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -51,11 +52,27 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.siteblocker.Ledger
 import io.github.siteblocker.R
+import io.github.siteblocker.dns.Domains
+import java.time.Instant
+import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(state: UiState, actions: UiActions, onOpenSettings: () -> Unit, now: Long) {
+fun HomeScreen(
+    state: UiState,
+    actions: UiActions,
+    onOpenSettings: () -> Unit,
+    guard: (Confirm) -> Unit,
+    now: Long,
+) {
+    val today = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+    val limited = state.limits.filterKeys { it in state.domains }.toSortedMap()
+    val stopTitle = stringResource(R.string.confirm_stop_title)
+    val stopMessage = stringResource(R.string.confirm_stop_message)
+    val openTitle = stringResource(R.string.confirm_open_title)
+    val res = LocalContext.current.resources
     val recent = state.stats.values
         .filter { it.rule in state.domains }
         .sortedByDescending { it.lastAt }
@@ -100,7 +117,16 @@ fun HomeScreen(state: UiState, actions: UiActions, onOpenSettings: () -> Unit, n
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.padding(vertical = 24.dp),
                 ) {
-                    PowerButton(on = state.running, onClick = { actions.onToggle(!state.running) })
+                    PowerButton(
+                        on = state.running,
+                        onClick = {
+                            if (state.running) {
+                                guard(Confirm(stopTitle, stopMessage) { actions.onToggle(false) })
+                            } else {
+                                actions.onToggle(true)
+                            }
+                        },
+                    )
                     Spacer(Modifier.height(28.dp))
                     Text(
                         text = stringResource(if (state.running) R.string.status_on else R.string.status_off),
@@ -141,8 +167,34 @@ fun HomeScreen(state: UiState, actions: UiActions, onOpenSettings: () -> Unit, n
                     }
                 }
 
-                // Bottom: what was stopped recently.
+                // Bottom: today's allowances, then what was stopped recently.
                 Column(Modifier.fillMaxWidth()) {
+                    if (limited.isNotEmpty()) {
+                        SectionTitle(stringResource(R.string.allowance_title))
+                        Group {
+                            limited.entries.forEachIndexed { i, (rule, minutes) ->
+                                if (i > 0) RowDivider()
+                                val usage = Ledger.normalize(state.usage[rule], today, now)
+                                AllowanceRow(
+                                    rule = rule,
+                                    limitMinutes = minutes,
+                                    usage = usage,
+                                    now = now,
+                                    onOpen = {
+                                        val left = minutesUp(Ledger.remainingMs(usage, minutes * 60_000L, now))
+                                        guard(
+                                            Confirm(
+                                                openTitle.format(Domains.display(rule)),
+                                                res.getQuantityString(R.plurals.confirm_open_message, left, left),
+                                            ) { actions.onOpenSite(rule) },
+                                        )
+                                    },
+                                    onLock = { actions.onLockSite(rule) },
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
                     if (recent.isNotEmpty()) {
                         SectionTitle(stringResource(R.string.recent_title))
                         Group {
