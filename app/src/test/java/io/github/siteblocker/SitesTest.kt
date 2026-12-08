@@ -23,7 +23,6 @@ class SitesTest {
         assertTrue(Sites.search("유튜", setOf("youtube.com")).isEmpty())
         // naver.com covers chzzk.naver.com and the other Naver sites.
         assertTrue(Sites.search("치지직", setOf("naver.com")).isEmpty())
-        assertTrue(Sites.popular(setOf("youtube.com")).none { it.domain == "youtube.com" })
     }
 
     @Test

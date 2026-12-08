@@ -7,7 +7,7 @@ data class Site(val domain: String, val ko: String, val en: String, val aliases:
     fun name(korean: Boolean) = if (korean) ko else en
 }
 
-/** Catalogue of commonly blocked sites, for autocomplete and one-tap adding. */
+/** Catalogue of commonly blocked sites, for autocomplete in the add field. */
 object Sites {
     val ALL: List<Site> = listOf(
         Site("youtube.com", "유튜브", "YouTube", listOf("유튭", "yt")),
@@ -63,19 +63,9 @@ object Sites {
         Site("bithumb.com", "빗썸", "Bithumb"),
     )
 
-    /** Shown as one-tap chips while the field is empty. */
-    private val POPULAR = listOf(
-        "youtube.com", "instagram.com", "tiktok.com", "x.com", "reddit.com",
-        "netflix.com", "chzzk.naver.com", "namu.wiki", "dcinside.com", "twitch.tv",
-    )
-
     private val byDomain = ALL.associateBy { it.domain }
 
     fun find(domain: String): Site? = byDomain[domain]
-
-    /** Popular sites not yet covered by [added]. */
-    fun popular(added: Set<String>, limit: Int = 8): List<Site> =
-        POPULAR.mapNotNull(byDomain::get).filterNot { covered(it, added) }.take(limit)
 
     /**
      * Sites matching what's typed so far ("유튜", "you", "https://www.insta"), best first:

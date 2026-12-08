@@ -119,5 +119,4 @@
     <string name="lang_auto">기기 설정</string>
     <string name="icons_title">사이트 아이콘</string>
     <string name="icons_desc">목록에 사이트 아이콘을 보여줘요. 아이콘은 Google(안 되면 DuckDuckGo)에서 받아오고, 사이트 주소만 전달돼요</string>
-    <string name="suggest_popular">자주 막는 사이트</string>
 </resources>

@@ -135,5 +135,4 @@
     <string name="lang_en" translatable="false">English</string>
     <string name="icons_title">Site icons</string>
     <string name="icons_desc">Show each site\'s icon. Icons come from Google (or DuckDuckGo), which sees only the site\'s address</string>
-    <string name="suggest_popular">Popular</string>
 </resources>
