@@ -338,14 +338,20 @@ fun RecentRow(stat: BlockStat, now: Long) {
 }
 
 @Composable
-fun AddField(value: String, invalid: Boolean, onValueChange: (String) -> Unit, onSubmit: () -> Unit) {
+fun AddField(
+    value: String,
+    invalid: Boolean,
+    onValueChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    placeholder: String = stringResource(R.string.add_hint),
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
         shape = RoundedCornerShape(percent = 50),
-        placeholder = { Text(stringResource(R.string.add_hint)) },
+        placeholder = { Text(placeholder) },
         isError = invalid,
         supportingText = if (invalid) {
             { Text(stringResource(R.string.invalid_domain)) }

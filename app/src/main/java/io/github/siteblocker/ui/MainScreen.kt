@@ -48,7 +48,10 @@ data class UiState(
     val quoteLang: String = BlocklistStore.QUOTES_AUTO,
     val showIcons: Boolean = false,
     val customQuotes: List<UserQuote> = emptyList(),
-    val includeBuiltInQuotes: Boolean = true,
+    val hiddenQuotes: Set<Int> = emptySet(),
+    val blockAll: Boolean = false,
+    val allowed: Set<String> = emptySet(),
+    val todayBlocks: Int = 0,
     val history: Map<Long, DayRecord> = emptyMap(),
 )
 
@@ -71,7 +74,11 @@ class UiActions(
     val onShowIconsChanged: (Boolean) -> Unit = {},
     val onAddQuote: (text: String, author: String) -> Boolean = { _, _ -> false },
     val onRemoveQuote: (UserQuote) -> Unit = {},
-    val onIncludeBuiltInQuotesChanged: (Boolean) -> Unit = {},
+    val onBuiltInQuoteShown: (index: Int, shown: Boolean) -> Unit = { _, _ -> },
+    val onHiddenQuotesChanged: (Set<Int>) -> Unit = {},
+    val onBlockAllChanged: (Boolean) -> Unit = {},
+    val onAllow: (String) -> Boolean = { false },
+    val onDisallow: (String) -> Unit = {},
 )
 
 /** Screens in navigation order; going to a higher one slides forward. */
@@ -81,6 +88,7 @@ enum class Screen { Home, History, Settings, Limits, Quotes }
 @Composable
 fun MainScreen(notificationsAllowed: Boolean, privateDnsStrict: Boolean, actions: UiActions) {
     val domains = BlocklistStore.domains.collectAsState().value
+    val history = History.days.collectAsState().value
     val companions = remember(domains) { domains.associateWith { Companions.of(it).size } }
     val state = UiState(
         running = BlockerVpnService.running.collectAsState().value,
@@ -99,8 +107,11 @@ fun MainScreen(notificationsAllowed: Boolean, privateDnsStrict: Boolean, actions
         quoteLang = BlocklistStore.quoteLang.collectAsState().value,
         showIcons = BlocklistStore.showIcons.collectAsState().value,
         customQuotes = QuoteStore.custom.collectAsState().value,
-        includeBuiltInQuotes = QuoteStore.includeBuiltIn.collectAsState().value,
-        history = History.days.collectAsState().value,
+        hiddenQuotes = QuoteStore.hidden.collectAsState().value,
+        blockAll = BlocklistStore.blockAll.collectAsState().value,
+        allowed = BlocklistStore.allowed.collectAsState().value,
+        history = history,
+        todayBlocks = history[History.dayOf(System.currentTimeMillis())]?.totalBlocks ?: 0,
     )
     AppContent(state, actions)
 }
@@ -118,7 +129,7 @@ fun AppContent(state: UiState, actions: UiActions, start: Screen = Screen.Home, 
     // Anything that loosens protection goes through here and waits for a long hold.
     var pending by remember { mutableStateOf<Confirm?>(null) }
     val guard: (Confirm) -> Unit = { if (state.holdSeconds <= 0) it.action() else pending = it }
-    val quotes = rememberQuotes(state.quoteLang, state.customQuotes, state.includeBuiltInQuotes)
+    val quotes = rememberQuotes(state.quoteLang, state.customQuotes, state.hiddenQuotes)
 
     CompositionLocalProvider(LocalShowSiteIcons provides state.showIcons, LocalQuotes provides quotes) {
         pending?.let { HoldToConfirmDialog(it, state.holdSeconds, state.showQuotes, onDismiss = { pending = null }) }

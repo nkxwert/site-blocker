@@ -93,7 +93,7 @@ fun HomeScreen(
         .filter { it.rule in state.domains }
         .sortedByDescending { it.lastAt }
         .take(3)
-    val totalStopped = state.stats.values.sumOf { it.count }
+    val totalStopped = state.todayBlocks
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -165,7 +165,13 @@ fun HomeScreen(
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = stringResource(if (running) R.string.home_desc_on else R.string.home_desc_off),
+                                text = stringResource(
+                                    when {
+                                        !running -> R.string.home_desc_off
+                                        state.blockAll -> R.string.home_desc_block_all
+                                        else -> R.string.home_desc_on
+                                    },
+                                ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
@@ -173,7 +179,7 @@ fun HomeScreen(
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    if (state.domains.isEmpty()) {
+                    if (state.domains.isEmpty() && !state.blockAll) {
                         FilledTonalButton(onClick = onOpenSettings) {
                             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.size(8.dp))
@@ -182,11 +188,19 @@ fun HomeScreen(
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             val colors = MaterialTheme.colorScheme
-                            Pill(
-                                text = pluralStringResource(R.plurals.site_count, state.domains.size, state.domains.size),
-                                container = colors.surfaceContainerHigh,
-                                content = colors.onSurfaceVariant,
-                            )
+                            if (state.blockAll) {
+                                Pill(
+                                    text = stringResource(R.string.block_all_pill),
+                                    container = colors.errorContainer,
+                                    content = colors.onErrorContainer,
+                                )
+                            } else {
+                                Pill(
+                                    text = pluralStringResource(R.plurals.site_count, state.domains.size, state.domains.size),
+                                    container = colors.surfaceContainerHigh,
+                                    content = colors.onSurfaceVariant,
+                                )
+                            }
                             AnimatedVisibility(
                                 visible = totalStopped > 0,
                                 enter = fadeIn() + scaleIn(initialScale = 0.8f),

@@ -15,7 +15,8 @@ data class UserQuote(val text: String, val author: String = "")
 object QuoteStore {
     private const val PREFS = "quotes"
     private const val KEY_CUSTOM = "custom"
-    private const val KEY_BUILT_IN = "include_built_in"
+    private const val KEY_BUILT_IN = "include_built_in" // before per-quote choice
+    private const val KEY_HIDDEN = "hidden_built_in"
     const val MAX_LENGTH = 200
 
     private lateinit var prefs: SharedPreferences
@@ -23,14 +24,20 @@ object QuoteStore {
     private val _custom = MutableStateFlow<List<UserQuote>>(emptyList())
     val custom: StateFlow<List<UserQuote>> = _custom.asStateFlow()
 
-    private val _includeBuiltIn = MutableStateFlow(true)
-    /** When off (and there are quotes of the user's own), only those are shown. */
-    val includeBuiltIn: StateFlow<Boolean> = _includeBuiltIn.asStateFlow()
+    private val _hidden = MutableStateFlow<Set<Int>>(emptySet())
+    /** Built-in quotes turned off, by position (the same in every language). */
+    val hidden: StateFlow<Set<Int>> = _hidden.asStateFlow()
 
     fun init(context: Context) {
         if (::prefs.isInitialized) return
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        _includeBuiltIn.value = prefs.getBoolean(KEY_BUILT_IN, true)
+        _hidden.value = prefs.getStringSet(KEY_HIDDEN, emptySet())?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()
+        if (!prefs.getBoolean(KEY_BUILT_IN, true)) {
+            // "Built-in quotes off" from the previous version: turn each one off instead.
+            val count = context.resources.getStringArray(R.array.quote_texts).size
+            setHidden((0 until count).toSet())
+            prefs.edit().remove(KEY_BUILT_IN).apply()
+        }
         _custom.value = runCatching {
             val array = JSONArray(prefs.getString(KEY_CUSTOM, "[]"))
             (0 until array.length()).map {
@@ -54,9 +61,12 @@ object QuoteStore {
         save()
     }
 
-    fun setIncludeBuiltIn(include: Boolean) {
-        _includeBuiltIn.value = include
-        prefs.edit().putBoolean(KEY_BUILT_IN, include).apply()
+    fun setBuiltInShown(index: Int, shown: Boolean) =
+        setHidden(if (shown) _hidden.value - index else _hidden.value + index)
+
+    fun setHidden(indices: Set<Int>) {
+        _hidden.value = indices
+        prefs.edit().putStringSet(KEY_HIDDEN, indices.mapTo(HashSet()) { it.toString() }).apply()
     }
 
     /** Trimmed, whitespace collapsed, cut to [MAX_LENGTH]; null if nothing is left. */

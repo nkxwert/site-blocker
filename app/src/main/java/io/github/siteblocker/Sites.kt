@@ -61,6 +61,20 @@ object Sites {
         Site("op.gg", "OP.GG", "OP.GG", listOf("롤", "opgg")),
         Site("upbit.com", "업비트", "Upbit"),
         Site("bithumb.com", "빗썸", "Bithumb"),
+        // Mostly for the allow list in block-all mode.
+        Site("kakao.com", "카카오톡", "KakaoTalk", listOf("카톡", "카카오", "kakaotalk")),
+        Site("google.com", "구글", "Google"),
+        Site("docs.google.com", "구글 문서", "Google Docs"),
+        Site("classroom.google.com", "구글 클래스룸", "Google Classroom", listOf("클래스룸")),
+        Site("mail.google.com", "지메일", "Gmail"),
+        Site("wikipedia.org", "위키백과", "Wikipedia", listOf("위키피디아")),
+        Site("notion.so", "노션", "Notion"),
+        Site("chatgpt.com", "챗GPT", "ChatGPT", listOf("챗지피티", "gpt")),
+        Site("claude.ai", "클로드", "Claude"),
+        Site("ebsi.co.kr", "EBSi", "EBSi", listOf("ebs")),
+        Site("megastudy.net", "메가스터디", "Megastudy"),
+        Site("papago.naver.com", "파파고", "Papago"),
+        Site("dict.naver.com", "네이버 사전", "Naver Dictionary", listOf("사전")),
     )
 
     private val byDomain = ALL.associateBy { it.domain }

@@ -57,12 +57,22 @@ class MainActivity : ComponentActivity() {
                 reloadIfRunning()
             },
             onHoldSecondsChanged = Limits::setHoldSeconds,
-        onShowQuotesChanged = BlocklistStore::setShowQuotes,
-        onQuoteLangChanged = BlocklistStore::setQuoteLang,
-        onShowIconsChanged = BlocklistStore::setShowIcons,
-        onAddQuote = QuoteStore::add,
-        onRemoveQuote = QuoteStore::remove,
-        onIncludeBuiltInQuotesChanged = QuoteStore::setIncludeBuiltIn,
+            onShowQuotesChanged = BlocklistStore::setShowQuotes,
+            onQuoteLangChanged = BlocklistStore::setQuoteLang,
+            onShowIconsChanged = BlocklistStore::setShowIcons,
+            onAddQuote = QuoteStore::add,
+            onRemoveQuote = QuoteStore::remove,
+            onBuiltInQuoteShown = QuoteStore::setBuiltInShown,
+            onHiddenQuotesChanged = QuoteStore::setHidden,
+            onBlockAllChanged = {
+                BlocklistStore.setBlockAll(it)
+                reloadIfRunning()
+            },
+            onAllow = { raw -> BlocklistStore.allow(raw).also { if (it) reloadIfRunning() } },
+            onDisallow = {
+                BlocklistStore.disallow(it)
+                reloadIfRunning()
+            },
         )
     }
 

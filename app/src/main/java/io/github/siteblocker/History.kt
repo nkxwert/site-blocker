@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.update
 import org.json.JSONObject
 import java.time.Instant
 import java.time.ZoneId
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** One day of history: blocked attempts and time used on time-limited sites, per entry. */
 data class DayRecord(
@@ -48,7 +51,14 @@ object History {
     private const val KEY_DAYS = "days"
     const val KEEP_DAYS = 400
 
+    /** Writes are batched: a busy minute of blocks costs one write, off the DNS thread. */
+    private const val SAVE_DELAY_MS = 2_000L
+
     private lateinit var prefs: SharedPreferences
+    private val saver = Executors.newSingleThreadScheduledExecutor { r ->
+        Thread(r, "history-save").apply { isDaemon = true }
+    }
+    private val savePending = AtomicBoolean(false)
 
     private val _days = MutableStateFlow<Map<Long, DayRecord>>(emptyMap())
     /** Epoch day to that day's record. */
@@ -78,6 +88,15 @@ object History {
     }
 
     private fun save() {
+        if (savePending.compareAndSet(false, true)) {
+            saver.schedule({
+                savePending.set(false)
+                write()
+            }, SAVE_DELAY_MS, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    private fun write() {
         val json = JSONObject()
         for ((day, record) in HistoryMath.prune(_days.value, Limits.today(), KEEP_DAYS)) {
             if (record.isEmpty) continue

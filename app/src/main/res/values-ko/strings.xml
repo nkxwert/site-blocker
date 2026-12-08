@@ -25,7 +25,7 @@
         <item quantity="other">%1$d번 막음</item>
     </plurals>
     <plurals name="today_total">
-        <item quantity="other">접속 %1$d번 막음</item>
+        <item quantity="other">오늘 %1$d번 막음</item>
     </plurals>
     <string name="settings">설정</string>
     <string name="back">뒤로</string>
@@ -138,7 +138,23 @@
     <string name="quote_text_hint">명언</string>
     <string name="quote_author_hint">말한 사람 (선택)</string>
     <string name="quote_duplicate">이미 넣은 명언이에요</string>
-    <string name="quotes_builtin_title">기본 명언도 보기</string>
-    <string name="quotes_builtin_desc">끄면 내가 넣은 명언만 나와요</string>
     <string name="quotes_custom_empty">아직 넣은 명언이 없어요</string>
+    <string name="section_block_all">전체 차단</string>
+    <string name="block_all_title">전체 차단 모드</string>
+    <string name="block_all_desc">모든 사이트와 앱의 인터넷 접속을 막고, 허용 목록만 열어요</string>
+    <string name="block_all_pill">전체 차단 중</string>
+    <string name="allowed_title">허용 목록</string>
+    <string name="allow_hint">허용할 사이트 (예: 카카오톡)</string>
+    <string name="block_all_note">Android·Google Play(앱 알림 포함)·삼성 시스템에 필요한 연결은 항상 허용돼요. 차단 목록에 있는 사이트는 허용 목록과 상관없이 계속 막혀요.</string>
+    <string name="confirm_block_all_on_title">전체 차단을 켤까요?</string>
+    <string name="confirm_block_all_on_message">허용 목록에 없는 사이트와 앱은 인터넷에 연결되지 않아요. 카카오톡은 처음부터 허용돼 있고, 꼭 써야 하는 앱이나 사이트는 허용 목록에 넣어 주세요.</string>
+    <string name="confirm_block_all_off_title">전체 차단을 끌까요?</string>
+    <string name="confirm_block_all_off_message">허용 목록 밖의 사이트와 앱이 다시 열려요.</string>
+    <string name="confirm_allow_title">%s 허용할까요?</string>
+    <string name="confirm_allow_message">전체 차단 중에도 이 사이트가 열려요.</string>
+    <string name="quotes_builtin">기본 명언</string>
+    <string name="quotes_all_on">모두 켜기</string>
+    <string name="quotes_all_off">모두 끄기</string>
+    <string name="turn_on">켜기</string>
+    <string name="home_desc_block_all">허용 목록 밖의 모든 사이트와 앱 접속이 막혀요</string>
 </resources>

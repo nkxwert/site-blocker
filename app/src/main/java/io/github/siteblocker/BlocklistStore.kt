@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import io.github.siteblocker.dns.Companions
 import io.github.siteblocker.dns.Domains
+import io.github.siteblocker.dns.Essentials
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +20,8 @@ object BlocklistStore {
     private const val KEY_QUOTES = "show_quotes"
     private const val KEY_QUOTE_LANG = "quote_lang"
     private const val KEY_ICONS = "show_icons"
+    private const val KEY_BLOCK_ALL = "block_all"
+    private const val KEY_ALLOWED = "allowed"
 
     /** Quote language choices: follow the device, or always Korean / English. */
     const val QUOTES_AUTO = "auto"
@@ -46,6 +49,18 @@ object BlocklistStore {
     /** Show a quote when the power button or a hold-to-confirm button is pressed. */
     val showQuotes: StateFlow<Boolean> = _showQuotes.asStateFlow()
 
+    private val _blockAll = MutableStateFlow(false)
+    /** Block every site except [allowed] (and [Essentials]); listed sites keep their own rules. */
+    val blockAll: StateFlow<Boolean> = _blockAll.asStateFlow()
+
+    private val _allowed = MutableStateFlow<Set<String>>(emptySet())
+    /** Sites left open in block-all mode. */
+    val allowed: StateFlow<Set<String>> = _allowed.asStateFlow()
+
+    /** Every allowed domain (entries, their companions and [Essentials]) mapped to its entry. */
+    @Volatile
+    private var allowedEffective: Map<String, String> = emptyMap()
+
     private val _showIcons = MutableStateFlow(true)
     /** Fetch and show site icons; see [SiteIcons]. */
     val showIcons: StateFlow<Boolean> = _showIcons.asStateFlow()
@@ -68,7 +83,10 @@ object BlocklistStore {
         _showQuotes.value = prefs.getBoolean(KEY_QUOTES, true)
         _showIcons.value = prefs.getBoolean(KEY_ICONS, true)
         _quoteLang.value = prefs.getString(KEY_QUOTE_LANG, null)?.takeIf { it in QUOTE_LANGS } ?: QUOTES_AUTO
+        _blockAll.value = prefs.getBoolean(KEY_BLOCK_ALL, false)
+        _allowed.value = prefs.getStringSet(KEY_ALLOWED, emptySet())?.toSet() ?: emptySet()
         rebuild()
+        rebuildAllowed()
     }
 
     /** Returns false if [raw] isn't a valid domain. */
@@ -86,6 +104,35 @@ object BlocklistStore {
 
     /** The entry that covers [domain] directly or through a companion, or null if it isn't blocked. */
     fun matchingRule(domain: String): String? = Domains.matchingRule(domain, effective)
+
+    /** True if block-all mode is on and [domain] is neither allowed nor essential. */
+    fun blockedByAll(domain: String): Boolean =
+        _blockAll.value && Domains.matchingRule(domain, allowedEffective) == null
+
+    fun setBlockAll(enabled: Boolean) {
+        // The first time, start from the messenger most people can't do without.
+        if (enabled && !prefs.contains(KEY_ALLOWED)) updateAllowed(Essentials.DEFAULT_ALLOWED)
+        save(_blockAll, KEY_BLOCK_ALL, enabled)
+    }
+
+    /** Returns false if [raw] isn't a valid domain. */
+    fun allow(raw: String): Boolean {
+        val domain = Domains.normalize(raw) ?: return false
+        updateAllowed(_allowed.value + domain)
+        return true
+    }
+
+    fun disallow(domain: String) = updateAllowed(_allowed.value - domain)
+
+    private fun updateAllowed(set: Set<String>) {
+        _allowed.value = set
+        prefs.edit().putStringSet(KEY_ALLOWED, set).apply()
+        rebuildAllowed()
+    }
+
+    private fun rebuildAllowed() {
+        allowedEffective = Companions.expand(_allowed.value, true) + Essentials.DOMAINS.associateWith { it }
+    }
 
     fun setNotifyOnBlock(enabled: Boolean) = save(_notifyOnBlock, KEY_NOTIFY, enabled)
 

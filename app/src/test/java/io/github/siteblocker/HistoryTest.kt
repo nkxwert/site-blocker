@@ -45,13 +45,12 @@ class HistoryTest {
     }
 
     @Test
-    fun userQuotesCombineWithBuiltIn() {
-        val builtIn = listOf(Quote("a", "x"))
+    fun hiddenBuiltInQuotesAreLeftOut() {
+        val builtIn = listOf(Quote("a", "x"), Quote("b", "y"))
         val own = listOf(UserQuote("mine"))
-        assertEquals(listOf(Quote("a", "x"), Quote("mine", "")), combineQuotes(builtIn, own, true))
-        assertEquals(listOf(Quote("mine", "")), combineQuotes(builtIn, own, false))
-        // With none of the user's own, built-in ones still show.
-        assertEquals(builtIn, combineQuotes(builtIn, emptyList(), false))
+        assertEquals(listOf(Quote("a", "x"), Quote("b", "y"), Quote("mine", "")), combineQuotes(builtIn, own, emptySet()))
+        assertEquals(listOf(Quote("b", "y"), Quote("mine", "")), combineQuotes(builtIn, own, setOf(0)))
+        assertEquals(emptyList<Quote>(), combineQuotes(builtIn, emptyList(), setOf(0, 1)))
     }
 
     @Test
@@ -59,5 +58,25 @@ class HistoryTest {
         assertEquals(UserQuote("a b", "c"), QuoteStore.clean("  a \n b ", " c "))
         assertNull(QuoteStore.clean("   ", "x"))
         assertEquals(QuoteStore.MAX_LENGTH, QuoteStore.clean("x".repeat(500), "")!!.text.length)
+    }
+}
+
+class SettleAcrossMidnightTest {
+    @Test
+    fun chargeKeepsTheSessionOnItsOwnDay() {
+        // A 10-minute session that ended just after midnight, not yet settled.
+        val u = Usage(day = 100, usedMs = 5 * 60_000L, openedAt = 1_000, openUntil = 1_000 + 10 * 60_000L)
+        val charged = Ledger.charge(u, now = 2_000_000)
+        assertEquals(100L, charged.day)
+        assertEquals(15 * 60_000L, charged.usedMs)
+        // normalize then starts the new day from zero.
+        assertEquals(Usage(101), Ledger.normalize(u, today = 101, now = 2_000_000))
+    }
+
+    @Test
+    fun essentialDomainsAreValid() {
+        for (d in io.github.siteblocker.dns.Essentials.DOMAINS + io.github.siteblocker.dns.Essentials.DEFAULT_ALLOWED) {
+            assertEquals(d, io.github.siteblocker.dns.Domains.normalize(d))
+        }
     }
 }

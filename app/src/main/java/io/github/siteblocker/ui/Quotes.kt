@@ -42,11 +42,18 @@ data class Quote(val text: String, val author: String)
 fun rememberQuotes(
     lang: String,
     custom: List<UserQuote> = emptyList(),
-    includeBuiltIn: Boolean = true,
+    hidden: Set<Int> = emptySet(),
 ): List<Quote> {
+    val builtIn = rememberBuiltInQuotes(lang)
+    return remember(builtIn, custom, hidden) { combineQuotes(builtIn, custom, hidden) }
+}
+
+/** Every built-in quote in [lang], in order; their positions match across languages. */
+@Composable
+fun rememberBuiltInQuotes(lang: String): List<Quote> {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    val builtIn = remember(lang, configuration) {
+    return remember(lang, configuration) {
         val res = if (lang == BlocklistStore.QUOTES_AUTO) {
             context.resources
         } else {
@@ -55,14 +62,11 @@ fun rememberQuotes(
         }
         res.getStringArray(R.array.quote_texts).zip(res.getStringArray(R.array.quote_authors), ::Quote)
     }
-    return remember(builtIn, custom, includeBuiltIn) { combineQuotes(builtIn, custom, includeBuiltIn) }
 }
 
-/** The user's own quotes, plus the built-in ones unless turned off (they're kept when there are none of the user's). */
-fun combineQuotes(builtIn: List<Quote>, custom: List<UserQuote>, includeBuiltIn: Boolean): List<Quote> {
-    val own = custom.map { Quote(it.text, it.author) }
-    return if (includeBuiltIn || own.isEmpty()) builtIn + own else own
-}
+/** The built-in quotes that weren't turned off, then the user's own. */
+fun combineQuotes(builtIn: List<Quote>, custom: List<UserQuote>, hidden: Set<Int>): List<Quote> =
+    builtIn.filterIndexed { i, _ -> i !in hidden } + custom.map { Quote(it.text, it.author) }
 
 /** The quotes to show, as chosen in the settings; provided by [AppContent]. */
 val LocalQuotes = staticCompositionLocalOf { emptyList<Quote>() }

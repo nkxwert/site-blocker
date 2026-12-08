@@ -305,7 +305,11 @@ class BlockerVpnService : VpnService() {
             val matched = BlocklistStore.matchingRule(query.domain)
             val openSite = matched != null && Limits.isOpen(matched)
             val rule = matched.takeUnless { openSite }
-            if (rule != null) {
+            if (matched == null && BlocklistStore.blockedByAll(query.domain)) {
+                // Block-all mode: refused quietly. Phones look up many names in the
+                // background, so these are neither counted nor notified.
+                write(Packets.buildBlockedResponse(query))
+            } else if (rule != null) {
                 Log.d(TAG, "blocked ${query.domain}")
                 write(Packets.buildBlockedResponse(query))
                 val attempt = BlockEvents.record(rule)

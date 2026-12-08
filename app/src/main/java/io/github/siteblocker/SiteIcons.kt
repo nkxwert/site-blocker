@@ -29,6 +29,7 @@ object SiteIcons {
     private const val DIR = "site_icons"
     private const val TIMEOUT_MS = 6_000
     private const val MAX_BYTES = 512 * 1024
+    private const val ICON_PX = 96
     /** A site with no icon anywhere is asked again after this long. */
     private const val RETRY_MISSING_MS = 3L * 24 * 60 * 60 * 1000
 
@@ -109,7 +110,13 @@ object SiteIcons {
             }
             val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
             // A 1-2 px image is a placeholder, not an icon.
-            return bitmap.takeIf { it.width >= 8 && it.height >= 8 }
+            if (bitmap.width < 8 || bitmap.height < 8) return null
+            // Shown at most 40 dp; larger only costs memory and disk.
+            return if (bitmap.width > ICON_PX || bitmap.height > ICON_PX) {
+                Bitmap.createScaledBitmap(bitmap, ICON_PX, ICON_PX, true)
+            } else {
+                bitmap
+            }
         } finally {
             conn.disconnect()
         }

@@ -28,14 +28,18 @@ data class Usage(
 
 /** Pure bookkeeping for [Usage], kept apart from storage so it can be unit tested. */
 object Ledger {
+    /** Charges a session that has run out, to the day it belongs to. */
+    fun charge(u: Usage, now: Long): Usage =
+        if (u.openUntil in 1..now) {
+            u.copy(usedMs = u.usedMs + (u.openUntil - u.openedAt), openedAt = 0, openUntil = 0)
+        } else {
+            u
+        }
+
     /** Charges a session that has run out, and starts a new day once no session spans it. */
     fun normalize(u: Usage?, today: Long, now: Long): Usage {
-        var x = u ?: Usage(today)
-        if (x.openUntil in 1..now) {
-            x = x.copy(usedMs = x.usedMs + (x.openUntil - x.openedAt), openedAt = 0, openUntil = 0)
-        }
-        if (x.day != today && x.openUntil == 0L) x = Usage(today)
-        return x
+        val x = charge(u ?: Usage(today), now)
+        return if (x.day != today && x.openUntil == 0L) Usage(today) else x
     }
 
     fun isOpen(u: Usage, now: Long): Boolean = u.openUntil > now
@@ -140,6 +144,11 @@ object Limits {
     fun settle(now: Long = System.currentTimeMillis()) {
         val today = today()
         val current = _usage.value
+        // Record each day's final total before a new day wipes it.
+        for ((rule, u) in current) {
+            val charged = Ledger.charge(u, now)
+            History.setUsed(charged.day, rule, charged.usedMs)
+        }
         val settled = current.mapValues { (_, u) -> Ledger.normalize(u, today, now) }
         if (settled != current) saveUsage { settled }
     }

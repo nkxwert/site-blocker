@@ -167,6 +167,9 @@ fun SettingsScreen(
                 }
             }
 
+            item { SectionTitle(stringResource(R.string.section_block_all)) }
+            item { BlockAllSection(state, actions, guard) }
+
             item { SectionTitle(stringResource(R.string.section_limits)) }
             item {
                 Group {
