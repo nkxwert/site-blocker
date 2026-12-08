@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -187,6 +188,19 @@ fun SettingsScreen(
                         title = stringResource(R.string.always_on_title),
                         description = stringResource(R.string.always_on_desc),
                         onClick = actions.onOpenVpnSettings,
+                    )
+                }
+            }
+
+            item { SectionTitle(stringResource(R.string.section_display)) }
+            item {
+                Group {
+                    SwitchRow(
+                        icon = rememberVectorPainter(Icons.Filled.Star),
+                        title = stringResource(R.string.quotes_title),
+                        description = stringResource(R.string.quotes_desc),
+                        checked = state.showQuotes,
+                        onChange = actions.onShowQuotesChanged,
                     )
                 }
             }

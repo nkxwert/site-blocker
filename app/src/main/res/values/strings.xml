@@ -126,4 +126,7 @@
         <item quantity="other">%1$d sites have a daily limit</item>
     </plurals>
     <string name="still_blocked_by">%1$s is still blocked as a related domain of %2$s</string>
+    <string name="section_display">Display</string>
+    <string name="quotes_title">Show quotes</string>
+    <string name="quotes_desc">A short push to get going, like "Time is money", when you press a button</string>
 </resources>

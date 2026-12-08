@@ -1,47 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="quote_texts">
-        <item>잃어버린 시간은 다시 찾을 수 없다.</item>
-        <item>인생을 사랑하는가? 그렇다면 시간을 낭비하지 마라. 인생은 시간으로 이루어져 있으니까.</item>
-        <item>오늘 할 수 있는 일을 내일로 미루지 마라.</item>
-        <item>말을 잘하는 것보다 잘 해내는 것이 낫다.</item>
-        <item>우리에게 주어진 시간이 짧은 것이 아니라, 우리가 그 많은 시간을 낭비하는 것이다.</item>
-        <item>하루하루를 어떻게 보내느냐가 곧 인생을 어떻게 보내느냐이다.</item>
-        <item>시간을 관리하지 못하면 그 무엇도 관리할 수 없다.</item>
-        <item>무언가를 할 시간은 결코 저절로 생기지 않는다. 시간이 필요하다면 만들어야 한다.</item>
-        <item>일정에 우선순위를 매기지 말고, 우선순위를 일정에 넣어라.</item>
-        <item>내가 하루를 이끌지 않으면 하루가 나를 끌고 간다.</item>
-        <item>어디에 있든, 그곳에 온전히 있어라.</item>
-        <item>두 가지 일을 동시에 하는 것은 둘 다 하지 않는 것이다.</item>
-        <item>우리의 삶은 사소한 것들에 흩어져 버린다. 단순하게, 단순하게 살라.</item>
-        <item>무엇이든 할 수는 있지만, 모든 것을 할 수는 없다.</item>
-        <item>작은 일로 나누면 특별히 어려운 일은 없다.</item>
-        <item>거의 모든 것은 몇 분만 전원을 뽑아 두면 다시 잘 돌아간다. 당신도 마찬가지다.</item>
-        <item>세월은 사람을 기다리지 않는다.</item>
+        <item>시간은 금이다.</item>
+        <item>말보다 행동이 낫다.</item>
+        <item>잃어버린 시간은 다시 오지 않는다.</item>
+        <item>오늘 할 일을 내일로 미루지 마라.</item>
+        <item>오늘 하루는 내일 이틀보다 값지다.</item>
+        <item>작은 도끼질이 큰 참나무를 쓰러뜨린다.</item>
+        <item>부지런함은 행운의 어머니다.</item>
+        <item>시작이 반이다.</item>
         <item>천 리 길도 한 걸음부터.</item>
-        <item>티끌 모아 태산.</item>
-        <item>지금 하는 일에 모든 생각을 집중하라. 햇빛도 한 점에 모아야 불을 붙인다.</item>
+        <item>쇠뿔도 단김에 빼라.</item>
+        <item>물 들어올 때 노 저어라.</item>
+        <item>세월은 사람을 기다리지 않는다.</item>
+        <item>내일은 늘 일주일 중 가장 바쁜 날이다.</item>
+        <item>나무를 심기 가장 좋은 때는 20년 전이었다. 그다음으로 좋은 때는 지금이다.</item>
+        <item>하루를 이끌지 않으면 하루에 끌려간다.</item>
+        <item>작게 나누면 어려운 일은 없다.</item>
+        <item>두 가지를 동시에 하면 둘 다 못 한다.</item>
+        <item>어디에 있든, 그곳에 온전히 있어라.</item>
+        <item>폰 내려놓고, 지금 시작해.</item>
+        <item>스크롤은 끝이 없지만, 오늘은 끝이 있다.</item>
+        <item>완벽보다 완료.</item>
+        <item>딱 5분만 집중하자. 지금.</item>
+        <item>의욕을 기다리지 마라. 먼저 움직여라.</item>
+        <item>지금 이 1분이 쌓여 내가 된다.</item>
     </string-array>
     <string-array name="quote_authors">
         <item>벤저민 프랭클린</item>
         <item>벤저민 프랭클린</item>
         <item>벤저민 프랭클린</item>
         <item>벤저민 프랭클린</item>
-        <item>세네카</item>
-        <item>애니 딜러드</item>
-        <item>피터 드러커</item>
-        <item>찰스 벅스턴</item>
-        <item>스티븐 코비</item>
-        <item>짐 론</item>
-        <item>짐 엘리엇</item>
-        <item>푸블릴리우스 시루스</item>
-        <item>헨리 데이비드 소로</item>
-        <item>데이비드 앨런</item>
-        <item>헨리 포드</item>
-        <item>앤 라모트</item>
-        <item>도연명</item>
+        <item>벤저민 프랭클린</item>
+        <item>벤저민 프랭클린</item>
+        <item>벤저민 프랭클린</item>
+        <item>속담</item>
         <item>노자</item>
         <item>속담</item>
-        <item>알렉산더 그레이엄 벨</item>
+        <item>속담</item>
+        <item>도연명</item>
+        <item>스페인 속담</item>
+        <item>중국 속담</item>
+        <item>짐 론</item>
+        <item>헨리 포드</item>
+        <item>푸블릴리우스 시루스</item>
+        <item>짐 엘리엇</item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
     </string-array>
 </resources>

@@ -134,7 +134,7 @@ fun HomeScreen(
                     PowerButton(
                         on = state.running,
                         onClick = {
-                            quote = nextQuote(quote, quotes.size)
+                            if (state.showQuotes) quote = nextQuote(quote, quotes.size)
                             if (state.running) {
                                 guard(Confirm(stopTitle, stopMessage) { actions.onToggle(false) })
                             } else {
@@ -197,7 +197,7 @@ fun HomeScreen(
                     }
                     AnimatedQuote(
                         quotes = quotes,
-                        index = quote,
+                        index = if (state.showQuotes) quote else -1,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .fillMaxWidth()

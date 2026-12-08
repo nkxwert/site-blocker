@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
                 reloadIfRunning()
             },
             onHoldSecondsChanged = Limits::setHoldSeconds,
+        onShowQuotesChanged = BlocklistStore::setShowQuotes,
         )
     }
 

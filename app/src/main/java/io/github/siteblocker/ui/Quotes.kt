@@ -19,7 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringArrayResource
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.siteblocker.R
@@ -58,18 +58,20 @@ fun AnimatedQuote(quotes: List<Quote>, index: Int, color: Color, modifier: Modif
         val quote = quotes.getOrNull(i) ?: return@AnimatedContent
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = "“${quote.text}”",
-                style = MaterialTheme.typography.bodyLarge,
-                fontStyle = FontStyle.Italic,
+                text = quote.text,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
                 color = color,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "— ${quote.author}",
-                style = MaterialTheme.typography.labelMedium,
-                color = color.copy(alpha = 0.7f),
-            )
+            if (quote.author.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "— ${quote.author}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = color.copy(alpha = 0.7f),
+                )
+            }
         }
     }
 }

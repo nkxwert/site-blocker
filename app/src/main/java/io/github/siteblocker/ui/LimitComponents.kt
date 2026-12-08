@@ -90,7 +90,7 @@ fun minutesUp(ms: Long): Int = ((ms + 59_999) / 60_000).toInt()
  * The wait is the point: it gives an impulse time to pass.
  */
 @Composable
-fun HoldToConfirmDialog(confirm: Confirm, seconds: Int, onDismiss: () -> Unit) {
+fun HoldToConfirmDialog(confirm: Confirm, seconds: Int, showQuotes: Boolean, onDismiss: () -> Unit) {
     val progress = remember { Animatable(0f) }
     var holding by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
@@ -112,7 +112,7 @@ fun HoldToConfirmDialog(confirm: Confirm, seconds: Int, onDismiss: () -> Unit) {
     }
     // A fresh quote every few seconds while holding, something to read during the wait.
     LaunchedEffect(holding) {
-        while (holding) {
+        while (holding && showQuotes) {
             delay(QUOTE_EVERY_MS)
             quote = nextQuote(quote, quotes.size)
         }
@@ -141,15 +141,17 @@ fun HoldToConfirmDialog(confirm: Confirm, seconds: Int, onDismiss: () -> Unit) {
                     color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(20.dp))
-                AnimatedQuote(
-                    quotes = quotes,
-                    index = quote,
-                    color = colors.onSurface,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 96.dp),
-                )
+                if (showQuotes) {
+                    Spacer(Modifier.height(20.dp))
+                    AnimatedQuote(
+                        quotes = quotes,
+                        index = quote,
+                        color = colors.onSurface,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 72.dp),
+                    )
+                }
                 Spacer(Modifier.height(20.dp))
                 // The whole outlined area takes the touch, so the target doesn't shrink
                 // under the finger; only the filled circle inside does.

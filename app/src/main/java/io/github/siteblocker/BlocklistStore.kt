@@ -16,6 +16,7 @@ object BlocklistStore {
     private const val KEY_RELATED = "block_related"
     private const val KEY_BYPASS = "block_bypass"
     private const val KEY_WANT_ON = "want_on"
+    private const val KEY_QUOTES = "show_quotes"
 
     private lateinit var prefs: SharedPreferences
 
@@ -35,6 +36,10 @@ object BlocklistStore {
     /** Shut secure-DNS and hard-coded public DNS bypasses; see [io.github.siteblocker.dns.Bypass]. */
     val blockBypass: StateFlow<Boolean> = _blockBypass.asStateFlow()
 
+    private val _showQuotes = MutableStateFlow(true)
+    /** Show a quote when the power button or a hold-to-confirm button is pressed. */
+    val showQuotes: StateFlow<Boolean> = _showQuotes.asStateFlow()
+
     /** Every blocked domain mapped to its entry; rebuilt whenever the list or [blockRelated] changes. */
     @Volatile
     private var effective: Map<String, String> = emptyMap()
@@ -46,6 +51,7 @@ object BlocklistStore {
         _notifyOnBlock.value = prefs.getBoolean(KEY_NOTIFY, true)
         _blockRelated.value = prefs.getBoolean(KEY_RELATED, true)
         _blockBypass.value = prefs.getBoolean(KEY_BYPASS, true)
+        _showQuotes.value = prefs.getBoolean(KEY_QUOTES, true)
         rebuild()
     }
 
@@ -73,6 +79,8 @@ object BlocklistStore {
     }
 
     fun setBlockBypass(enabled: Boolean) = save(_blockBypass, KEY_BYPASS, enabled)
+
+    fun setShowQuotes(enabled: Boolean) = save(_showQuotes, KEY_QUOTES, enabled)
 
     /** Whether the user last turned blocking on; used to restart it after a reboot or update. */
     var wantOn: Boolean
