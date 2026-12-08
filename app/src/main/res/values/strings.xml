@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SiteBlocker</string>
+    <string name="status_on">Blocking is on</string>
+    <string name="status_off">Blocking is off</string>
+    <string name="status_desc">Sites on the list won\'t load in any browser or app.</string>
+    <string name="dns_note">If Private DNS (Settings → Network) is set to a provider hostname, or a browser uses its own secure DNS provider, blocking can be bypassed. Set them to Off or Automatic.</string>
+    <string name="add_hint">Domain (e.g. youtube.com)</string>
+    <string name="add">Add</string>
+    <string name="invalid_domain">Enter a valid domain</string>
+    <string name="list_title">Blocked sites (%1$d)</string>
+    <string name="empty">No blocked sites yet.</string>
+    <string name="remove">Remove</string>
+</resources>

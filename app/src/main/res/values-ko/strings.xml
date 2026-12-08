@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_on">차단 중</string>
+    <string name="status_off">차단 꺼짐</string>
+    <string name="status_desc">목록에 있는 사이트는 모든 브라우저와 앱에서 열리지 않아요.</string>
+    <string name="dns_note">비공개 DNS(설정 → 연결)에 호스트 이름이 지정되어 있거나 브라우저가 자체 보안 DNS를 쓰면 차단이 우회될 수 있어요. 꺼짐 또는 자동으로 바꿔 주세요.</string>
+    <string name="add_hint">도메인 (예: youtube.com)</string>
+    <string name="add">추가</string>
+    <string name="invalid_domain">올바른 도메인을 입력하세요</string>
+    <string name="list_title">차단 목록 (%1$d)</string>
+    <string name="empty">아직 차단한 사이트가 없어요.</string>
+    <string name="remove">삭제</string>
+</resources>
