@@ -175,18 +175,23 @@ object Limits {
         prefs.edit().putString(KEY_USAGE, json.toString()).apply()
     }
 
+    // Stored data that can't be read is dropped, rather than crashing on every start.
     private fun readLimits(raw: String?): Map<String, Int> {
         if (raw == null) return emptyMap()
-        val json = JSONObject(raw)
-        return json.keys().asSequence().associateWith { json.getInt(it) }
+        return runCatching {
+            val json = JSONObject(raw)
+            json.keys().asSequence().associateWith { json.getInt(it) }
+        }.getOrDefault(emptyMap())
     }
 
     private fun readUsage(raw: String?): Map<String, Usage> {
         if (raw == null) return emptyMap()
-        val json = JSONObject(raw)
-        return json.keys().asSequence().associateWith {
-            val o = json.getJSONObject(it)
-            Usage(o.getLong("day"), o.getLong("used"), o.getLong("openedAt"), o.getLong("openUntil"))
-        }
+        return runCatching {
+            val json = JSONObject(raw)
+            json.keys().asSequence().associateWith {
+                val o = json.getJSONObject(it)
+                Usage(o.getLong("day"), o.getLong("used"), o.getLong("openedAt"), o.getLong("openUntil"))
+            }
+        }.getOrDefault(emptyMap())
     }
 }

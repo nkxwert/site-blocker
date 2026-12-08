@@ -73,6 +73,10 @@ class BlockerVpnService : VpnService() {
         private const val OPEN_SITE_TTL = 30
         private const val MAX_FORWARD_THREADS = 8
         private const val MAX_DNS_MESSAGE = 4096
+        /** A reader that keeps dying is given up on after this many restarts a minute. */
+        private const val MAX_RESTARTS_PER_MINUTE = 3
+        /** Read errors in a row (with no packet in between) before the reader gives up. */
+        private const val MAX_READ_ERRORS = 50
 
         private val _running = MutableStateFlow(false)
         val running: StateFlow<Boolean> = _running.asStateFlow()
@@ -94,6 +98,7 @@ class BlockerVpnService : VpnService() {
     private val notifier by lazy { BlockNotifier(this) }
     private val sessions by lazy { SessionNotifier(this) }
     private val handler = Handler(Looper.getMainLooper())
+    private val restarts = ArrayDeque<Long>()
     private val expire = Runnable {
         // A session ran out: rebuilding the VPN charges it and flushes the DNS cache.
         if (session != null) startSession()
@@ -206,6 +211,29 @@ class BlockerVpnService : VpnService() {
         }
     }
 
+    /**
+     * The reader of [dead] stopped while the VPN was still up. Left alone, every DNS
+     * query on the phone would go unanswered, cutting off the internet, so rebuild
+     * the session; if that keeps failing, turn the VPN off so the phone works again.
+     */
+    private fun onReaderDied(dead: Session) {
+        handler.post {
+            if (session !== dead) return@post
+            val now = SystemClock.elapsedRealtime()
+            while (restarts.isNotEmpty() && now - restarts.first() > 60_000) restarts.removeFirst()
+            if (restarts.size < MAX_RESTARTS_PER_MINUTE) {
+                restarts.addLast(now)
+                Log.w(TAG, "tun reader stopped; rebuilding the VPN")
+                startSession()
+            } else {
+                Log.e(TAG, "tun reader keeps failing; turning the VPN off so the network keeps working")
+                BlocklistStore.wantOn = false
+                stopSession()
+                stopSelf()
+            }
+        }
+    }
+
     private fun closeQuietly(fd: FileDescriptor) {
         try {
             Os.close(fd)
@@ -259,6 +287,7 @@ class BlockerVpnService : VpnService() {
             }
             val fds = arrayOf(tun, stopper)
             val errorMask = OsConstants.POLLERR or OsConstants.POLLHUP or OsConstants.POLLNVAL
+            var readErrors = 0
 
             while (active) {
                 try {
@@ -273,7 +302,13 @@ class BlockerVpnService : VpnService() {
                     while (active) {
                         val length = input.read(buffer)
                         if (length <= 0) break
-                        handlePacket(buffer, length)
+                        readErrors = 0
+                        try {
+                            handlePacket(buffer, length)
+                        } catch (e: RuntimeException) {
+                            // One odd packet must never take the reader (and the phone's DNS) down.
+                            Log.w(TAG, "packet handling failed", e)
+                        }
                     }
                 } catch (e: ErrnoException) {
                     if (e.errno == OsConstants.EINTR || e.errno == OsConstants.EAGAIN) continue
@@ -285,8 +320,11 @@ class BlockerVpnService : VpnService() {
                     val cause = e.cause
                     if (cause is ErrnoException && cause.errno == OsConstants.EAGAIN) continue
                     Log.w(TAG, "tun read failed", e)
+                    // A persistent error would spin here at full CPU; stop and let the service recover.
+                    if (++readErrors >= MAX_READ_ERRORS) break
                 }
             }
+            if (active) onReaderDied(this)
         }
 
         private fun handlePacket(buffer: ByteArray, length: Int) {
@@ -319,7 +357,14 @@ class BlockerVpnService : VpnService() {
                 }
             } else {
                 try {
-                    executor.execute { forward(query, if (openSite) OPEN_SITE_TTL else null) }
+                    executor.execute {
+                        try {
+                            forward(query, if (openSite) OPEN_SITE_TTL else null)
+                        } catch (e: RuntimeException) {
+                            // An uncaught exception here would crash the whole app.
+                            Log.w(TAG, "forward failed for ${query.domain}", e)
+                        }
+                    }
                 } catch (_: RejectedExecutionException) {
                 }
             }

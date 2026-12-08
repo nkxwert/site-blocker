@@ -143,7 +143,7 @@ fun QuotesScreen(state: UiState, actions: UiActions, onBack: () -> Unit) {
                 }
             } else {
                 val mine = state.customQuotes.asReversed()
-                groupedRows(mine.size, key = { "mine-${mine[it].text}" }) { i ->
+                groupedRows(mine.size, key = { "mine-$it" }) { i ->
                     QuoteRow(mine[i].text, mine[i].author) {
                         IconButton(onClick = { actions.onRemoveQuote(mine[i]) }) {
                             Icon(
