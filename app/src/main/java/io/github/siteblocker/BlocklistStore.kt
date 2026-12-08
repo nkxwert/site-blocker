@@ -105,6 +105,16 @@ object BlocklistStore {
     /** The entry that covers [domain] directly or through a companion, or null if it isn't blocked. */
     fun matchingRule(domain: String): String? = Domains.matchingRule(domain, effective)
 
+    /** Every entry with its companions, whatever [blockRelated] says; see [relatedRule]. */
+    @Volatile
+    private var related: Map<String, String> = emptyMap()
+
+    /**
+     * The entry [domain] belongs to, counting companions even when they aren't
+     * blocked. In block-all mode a site opened with a time limit needs its CDNs too.
+     */
+    fun relatedRule(domain: String): String? = Domains.matchingRule(domain, related)
+
     /** True if block-all mode is on and [domain] is neither allowed nor essential. */
     fun blockedByAll(domain: String): Boolean =
         _blockAll.value && Domains.matchingRule(domain, allowedEffective) == null
@@ -171,5 +181,6 @@ object BlocklistStore {
 
     private fun rebuild() {
         effective = Companions.expand(_domains.value, _blockRelated.value)
+        related = Companions.expand(_domains.value, true)
     }
 }

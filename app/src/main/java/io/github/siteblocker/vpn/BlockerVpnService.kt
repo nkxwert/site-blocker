@@ -271,9 +271,14 @@ class BlockerVpnService : VpnService() {
             return
         }
         val matched = BlocklistStore.matchingRule(domain)
-        val openSite = matched != null && Limits.isOpen(matched)
+        val openSite = if (matched != null) {
+            Limits.isOpen(matched)
+        } else {
+            // A CDN of a site the user opened for a while: allowed with it, even in block-all mode.
+            BlocklistStore.blockAll.value && BlocklistStore.relatedRule(domain)?.let(Limits::isOpen) == true
+        }
         val rule = matched.takeUnless { openSite }
-        if (matched == null && BlocklistStore.blockedByAll(domain)) {
+        if (matched == null && !openSite && BlocklistStore.blockedByAll(domain)) {
             // Block-all mode: refused quietly. Phones look up many names in the
             // background, so these are neither counted nor notified.
             reply(Packets.blockedDns(payload, questionEnd))
