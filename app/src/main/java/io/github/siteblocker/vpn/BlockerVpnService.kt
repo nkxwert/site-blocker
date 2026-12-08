@@ -17,11 +17,13 @@ import io.github.siteblocker.History
 import io.github.siteblocker.Limits
 import io.github.siteblocker.R
 import io.github.siteblocker.dns.Bypass
-import io.github.siteblocker.dns.DnsQuery
 import io.github.siteblocker.dns.Packets
+import io.github.siteblocker.dns.TcpDns
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.io.FileDescriptor
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -30,7 +32,9 @@ import java.io.InterruptedIOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
+import java.nio.channels.SocketChannel
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
@@ -72,7 +76,11 @@ class BlockerVpnService : VpnService() {
         /** TTL cap for sites opened with a time limit, so they close soon after the session ends. */
         private const val OPEN_SITE_TTL = 30
         private const val MAX_FORWARD_THREADS = 8
-        private const val MAX_DNS_MESSAGE = 4096
+        /** Largest DNS message over UDP; a smaller buffer would silently cut answers. */
+        private const val MAX_DNS_MESSAGE = 65_535
+        private const val TCP_TIMEOUT_MS = 3_000
+        /** The tun's packet size; UDP answers are kept within it, bigger ones go over TCP. */
+        private const val MTU = 1500
         /** A reader that keeps dying is given up on after this many restarts a minute. */
         private const val MAX_RESTARTS_PER_MINUTE = 3
         /** Read errors in a row (with no packet in between) before the reader gives up. */
@@ -99,6 +107,7 @@ class BlockerVpnService : VpnService() {
     private val sessions by lazy { SessionNotifier(this) }
     private val handler = Handler(Looper.getMainLooper())
     private val restarts = ArrayDeque<Long>()
+    private val receiveBuffer = ThreadLocal.withInitial { ByteArray(MAX_DNS_MESSAGE) }
     private val expire = Runnable {
         // A session ran out: rebuilding the VPN charges it and flushes the DNS cache.
         if (session != null) startSession()
@@ -153,6 +162,7 @@ class BlockerVpnService : VpnService() {
                 .addAddress(VPN_ADDRESS, 32)
                 .addDnsServer(DNS_ADDRESSES[dnsTurn])
                 .setBlocking(false)
+                .setMtu(MTU)
             // Route both, so queries already sent to the previous address still arrive.
             DNS_ADDRESSES.forEach { builder.addRoute(it, 32) }
             if (BlocklistStore.blockBypass.value) {
@@ -232,6 +242,146 @@ class BlockerVpnService : VpnService() {
                 stopSelf()
             }
         }
+    }
+
+    /** DNS over TCP on the routed addresses; its queries go through [answer] like UDP ones. */
+    private val tcpDns = TcpDns { conn, message ->
+        val question = Packets.readQuestion(message)
+        if (question == null) {
+            tcpRespond(conn, null)
+            return@TcpDns
+        }
+        answer(message, question.first, question.second, overTcp = true) { dns -> tcpRespond(conn, dns) }
+    }
+
+    /** Sends [dns] on [conn], or, for null, drops that query (it wasn't a valid question). */
+    private fun tcpRespond(conn: TcpDns.Conn, dns: ByteArray?) {
+        val live = session ?: return
+        if (dns == null) tcpDns.skip(conn, live::write) else tcpDns.respond(conn, dns, live::write)
+    }
+
+    /**
+     * Decides what to do with a query for [domain] and sends the reply DNS message
+     * to [reply]: NXDOMAIN when blocked, otherwise the upstream answer. Over TCP a
+     * query that gets no answer is told SERVFAIL, so the connection doesn't hang.
+     */
+    private fun answer(payload: ByteArray, domain: String, questionEnd: Int, overTcp: Boolean, reply: (ByteArray) -> Unit) {
+        if (BlocklistStore.blockBypass.value && Bypass.isDohHost(domain)) {
+            reply(Packets.blockedDns(payload, questionEnd))
+            return
+        }
+        val matched = BlocklistStore.matchingRule(domain)
+        val openSite = matched != null && Limits.isOpen(matched)
+        val rule = matched.takeUnless { openSite }
+        if (matched == null && BlocklistStore.blockedByAll(domain)) {
+            // Block-all mode: refused quietly. Phones look up many names in the
+            // background, so these are neither counted nor notified.
+            reply(Packets.blockedDns(payload, questionEnd))
+            return
+        }
+        if (rule != null) {
+            Log.d(TAG, "blocked $domain")
+            reply(Packets.blockedDns(payload, questionEnd))
+            val attempt = BlockEvents.record(rule)
+            if (attempt != null) {
+                History.recordBlock(rule)
+                if (BlocklistStore.notifyOnBlock.value) notifier.notifyBlocked(attempt)
+            }
+            return
+        }
+        val failed = { if (overTcp) reply(Packets.failedDns(payload, questionEnd)) }
+        try {
+            executor.execute {
+                try {
+                    val dns = forward(payload, domain, if (openSite) OPEN_SITE_TTL else null)
+                    if (dns != null) reply(dns) else failed()
+                } catch (e: RuntimeException) {
+                    // An uncaught exception here would crash the whole app.
+                    Log.w(TAG, "forward failed for $domain", e)
+                    failed()
+                }
+            }
+        } catch (_: RejectedExecutionException) {
+            failed()
+        }
+    }
+
+    /**
+     * Sends [query] to the first resolver, and to the next one too each time
+     * [HEDGE_AFTER_MS] passes without an answer; the first matching reply wins.
+     * A truncated reply is fetched again in full over TCP from the same resolver.
+     * Returns the DNS answer, or null if no resolver answered in time.
+     */
+    private fun forward(query: ByteArray, domain: String, maxTtl: Int?): ByteArray? {
+        val servers = upstreams.servers()
+        val response = receiveBuffer.get()!!
+        try {
+            DatagramSocket().use { socket ->
+                if (!protect(socket)) return null // never loop back into our own tun
+                val asked = HashSet<InetAddress>()
+                val start = SystemClock.elapsedRealtime()
+                var next = 0
+                while (true) {
+                    val elapsed = SystemClock.elapsedRealtime() - start
+                    if (elapsed >= FORWARD_DEADLINE_MS) break
+                    if (next < servers.size && elapsed >= HEDGE_AFTER_MS * next) {
+                        val server = servers[next++]
+                        try {
+                            socket.send(DatagramPacket(query, query.size, server, 53))
+                            asked += server
+                        } catch (e: IOException) {
+                            Log.d(TAG, "send to $server failed: ${e.message}")
+                        }
+                        continue
+                    }
+                    val until = if (next < servers.size) HEDGE_AFTER_MS * next else FORWARD_DEADLINE_MS
+                    socket.soTimeout = (until - elapsed).toInt().coerceAtLeast(1)
+                    val reply = DatagramPacket(response, response.size)
+                    try {
+                        socket.receive(reply)
+                    } catch (_: SocketTimeoutException) {
+                        continue
+                    }
+                    // Only accept an answer to this query from a resolver we asked.
+                    if (reply.address !in asked || reply.length < 12 ||
+                        response[0] != query[0] || response[1] != query[1]
+                    ) {
+                        continue
+                    }
+                    var dns = response.copyOf(reply.length)
+                    if (Packets.isTruncated(dns)) dns = forwardTcp(query, reply.address) ?: dns
+                    if (maxTtl != null) Packets.clampTtl(dns, maxTtl)
+                    return dns
+                }
+                Log.d(TAG, "no answer for $domain")
+            }
+        } catch (e: IOException) {
+            Log.d(TAG, "forward failed for $domain: ${e.message}")
+        } catch (e: SecurityException) {
+            Log.d(TAG, "forward refused: ${e.message}")
+        }
+        return null
+    }
+
+    /** Asks [server] for [query] over TCP, for answers too big for UDP; null on failure. */
+    private fun forwardTcp(query: ByteArray, server: InetAddress): ByteArray? = try {
+        SocketChannel.open().use { channel ->
+            val socket = channel.socket()
+            if (!protect(socket)) return null
+            socket.soTimeout = TCP_TIMEOUT_MS
+            socket.connect(InetSocketAddress(server, 53), TCP_TIMEOUT_MS)
+            val out = DataOutputStream(socket.getOutputStream())
+            out.writeShort(query.size)
+            out.write(query)
+            out.flush()
+            val input = DataInputStream(socket.getInputStream())
+            val dns = ByteArray(input.readUnsignedShort())
+            input.readFully(dns)
+            dns.takeIf { it.size >= 12 && it[0] == query[0] && it[1] == query[1] }
+        }
+    } catch (e: IOException) {
+        Log.d(TAG, "TCP query to $server failed: ${e.message}")
+        null
     }
 
     private fun closeQuietly(fd: FileDescriptor) {
@@ -330,99 +480,19 @@ class BlockerVpnService : VpnService() {
         private fun handlePacket(buffer: ByteArray, length: Int) {
             val query = Packets.parseDnsQuery(buffer, length)
             if (query == null) {
-                // Not a UDP DNS query: a connection to a routed public resolver (DoH,
-                // DNS over TLS) or a Private DNS probe. Refuse TCP at once so the app
-                // falls back to plain DNS without waiting for a timeout; drop the rest.
+                // DNS over TCP (a client retrying a truncated answer) is answered;
+                // any other connection to a routed address (DoH, DNS over TLS, a
+                // Private DNS probe) is refused at once so the app falls back to
+                // plain DNS without waiting for a timeout. The rest is dropped.
+                if (tcpDns.handle(buffer, length, SystemClock.elapsedRealtime(), ::write)) return
                 Packets.buildTcpReset(buffer, length)?.let(::write)
                 return
             }
-            if (BlocklistStore.blockBypass.value && Bypass.isDohHost(query.domain)) {
-                write(Packets.buildBlockedResponse(query))
-                return
-            }
-            val matched = BlocklistStore.matchingRule(query.domain)
-            val openSite = matched != null && Limits.isOpen(matched)
-            val rule = matched.takeUnless { openSite }
-            if (matched == null && BlocklistStore.blockedByAll(query.domain)) {
-                // Block-all mode: refused quietly. Phones look up many names in the
-                // background, so these are neither counted nor notified.
-                write(Packets.buildBlockedResponse(query))
-            } else if (rule != null) {
-                Log.d(TAG, "blocked ${query.domain}")
-                write(Packets.buildBlockedResponse(query))
-                val attempt = BlockEvents.record(rule)
-                if (attempt != null) History.recordBlock(rule)
-                if (attempt != null && BlocklistStore.notifyOnBlock.value) {
-                    notifier.notifyBlocked(attempt)
-                }
-            } else {
-                try {
-                    executor.execute {
-                        try {
-                            forward(query, if (openSite) OPEN_SITE_TTL else null)
-                        } catch (e: RuntimeException) {
-                            // An uncaught exception here would crash the whole app.
-                            Log.w(TAG, "forward failed for ${query.domain}", e)
-                        }
-                    }
-                } catch (_: RejectedExecutionException) {
-                }
-            }
-        }
-
-        /**
-         * Sends [query] to the first resolver, and to the next one too each time
-         * [HEDGE_AFTER_MS] passes without an answer; the first matching reply wins.
-         * The reply goes to whichever tun is current, so answers in flight while the
-         * VPN is rebuilt are not lost.
-         */
-        private fun forward(query: DnsQuery, maxTtl: Int?) {
-            val servers = upstreams.servers()
-            val response = ByteArray(MAX_DNS_MESSAGE)
-            try {
-                DatagramSocket().use { socket ->
-                    protect(socket) // keep this socket outside the VPN
-                    val asked = HashSet<InetAddress>()
-                    val start = SystemClock.elapsedRealtime()
-                    var next = 0
-                    while (true) {
-                        val elapsed = SystemClock.elapsedRealtime() - start
-                        if (elapsed >= FORWARD_DEADLINE_MS) break
-                        if (next < servers.size && elapsed >= HEDGE_AFTER_MS * next) {
-                            val server = servers[next++]
-                            try {
-                                socket.send(DatagramPacket(query.payload, query.payload.size, server, 53))
-                                asked += server
-                            } catch (e: IOException) {
-                                Log.d(TAG, "send to $server failed: ${e.message}")
-                            }
-                            continue
-                        }
-                        val until = if (next < servers.size) HEDGE_AFTER_MS * next else FORWARD_DEADLINE_MS
-                        socket.soTimeout = (until - elapsed).toInt().coerceAtLeast(1)
-                        val reply = DatagramPacket(response, response.size)
-                        try {
-                            socket.receive(reply)
-                        } catch (_: SocketTimeoutException) {
-                            continue
-                        }
-                        // Only accept an answer to this query from a resolver we asked.
-                        if (reply.address !in asked || reply.length < 12 ||
-                            response[0] != query.payload[0] || response[1] != query.payload[1]
-                        ) {
-                            continue
-                        }
-                        val dns = response.copyOf(reply.length)
-                        if (maxTtl != null) Packets.clampTtl(dns, maxTtl)
-                        currentWrite(Packets.wrapResponse(query, dns))
-                        return
-                    }
-                    Log.d(TAG, "no answer for ${query.domain}")
-                }
-            } catch (e: IOException) {
-                Log.d(TAG, "forward failed for ${query.domain}: ${e.message}")
-            } catch (e: SecurityException) {
-                Log.d(TAG, "forward refused: ${e.message}")
+            // What the client accepts, and what fits in one packet on the tun (IP + UDP headers).
+            val headers = if (query.srcAddr.size == 4) 28 else 48
+            val limit = minOf(Packets.udpLimit(query.payload), MTU - headers)
+            answer(query.payload, query.domain, query.questionEnd, overTcp = false) { dns ->
+                currentWrite(Packets.wrapResponse(query, Packets.fitResponse(dns, limit)))
             }
         }
 
