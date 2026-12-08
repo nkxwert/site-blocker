@@ -67,7 +67,7 @@
     <string name="channel_open">Open sites</string>
     <string name="channel_open_desc">Countdown for a time-limited site you opened</string>
     <string name="notif_open_title">%1$s is open</string>
-    <string name="notif_open_text">It will be blocked again when time is up</string>
+    <string name="notif_open_text">Blocked again at %1$s</string>
     <string name="lock_now">Lock now</string>
     <string name="hold_button">Press and hold to confirm</string>
     <string name="hold_hint">Keep holding while the circle shrinks. It goes through when the circle is gone; letting go starts over.</string>
@@ -125,4 +125,5 @@
         <item quantity="one">%1$d site has a daily limit</item>
         <item quantity="other">%1$d sites have a daily limit</item>
     </plurals>
+    <string name="still_blocked_by">%1$s is still blocked as a related domain of %2$s</string>
 </resources>

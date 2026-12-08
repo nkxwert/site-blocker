@@ -1,6 +1,25 @@
 package io.github.siteblocker.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -65,6 +84,9 @@ fun HomeScreen(
 ) {
     val stopTitle = stringResource(R.string.confirm_stop_title)
     val stopMessage = stringResource(R.string.confirm_stop_message)
+    val quotes = rememberQuotes()
+    // -1 until the button is first pressed; then a new quote on every press.
+    var quote by rememberSaveable { mutableIntStateOf(-1) }
     val recent = state.stats.values
         .filter { it.rule in state.domains }
         .sortedByDescending { it.lastAt }
@@ -112,6 +134,7 @@ fun HomeScreen(
                     PowerButton(
                         on = state.running,
                         onClick = {
+                            quote = nextQuote(quote, quotes.size)
                             if (state.running) {
                                 guard(Confirm(stopTitle, stopMessage) { actions.onToggle(false) })
                             } else {
@@ -120,19 +143,30 @@ fun HomeScreen(
                         },
                     )
                     Spacer(Modifier.height(28.dp))
-                    Text(
-                        text = stringResource(if (state.running) R.string.status_on else R.string.status_off),
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = if (state.running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(if (state.running) R.string.home_desc_on else R.string.home_desc_off),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
+                    AnimatedContent(
+                        targetState = state.running,
+                        transitionSpec = {
+                            (fadeIn(tween(300)) + slideInVertically(tween(300)) { it / 2 }) togetherWith
+                                (fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it / 2 })
+                        },
+                        label = "status",
+                    ) { running ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = stringResource(if (running) R.string.status_on else R.string.status_off),
+                                style = MaterialTheme.typography.headlineLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = if (running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = stringResource(if (running) R.string.home_desc_on else R.string.home_desc_off),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(16.dp))
                     if (state.domains.isEmpty()) {
                         FilledTonalButton(onClick = onOpenSettings) {
@@ -148,7 +182,11 @@ fun HomeScreen(
                                 container = colors.surfaceContainerHigh,
                                 content = colors.onSurfaceVariant,
                             )
-                            if (totalStopped > 0) {
+                            AnimatedVisibility(
+                                visible = totalStopped > 0,
+                                enter = fadeIn() + scaleIn(initialScale = 0.8f),
+                                exit = fadeOut() + scaleOut(targetScale = 0.8f),
+                            ) {
                                 Pill(
                                     text = pluralStringResource(R.plurals.today_total, totalStopped, totalStopped),
                                     container = colors.primaryContainer,
@@ -157,6 +195,14 @@ fun HomeScreen(
                             }
                         }
                     }
+                    AnimatedQuote(
+                        quotes = quotes,
+                        index = quote,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 24.dp, start = 12.dp, end = 12.dp),
+                    )
                 }
 
                 // Bottom: what was stopped recently.
@@ -188,8 +234,30 @@ private fun PowerButton(on: Boolean, onClick: () -> Unit) {
     )
 
 
+    // Squeezes while pressed and springs back; the icon turns once on each switch.
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.9f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "press",
+    )
+    val turn by animateFloatAsState(
+        targetValue = if (on) 360f else 0f,
+        animationSpec = tween(700, easing = FastOutSlowInEasing),
+        label = "turn",
+    )
+
     val stateText = stringResource(if (on) R.string.status_on else R.string.status_off)
-    Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier
+            .size(260.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
+        contentAlignment = Alignment.Center,
+    ) {
         if (on) Pulse(colors.primary)
         Box(
             Modifier
@@ -198,6 +266,7 @@ private fun PowerButton(on: Boolean, onClick: () -> Unit) {
         )
         Surface(
             onClick = onClick,
+            interactionSource = interaction,
             shape = CircleShape,
             color = container,
             contentColor = content,
@@ -213,7 +282,9 @@ private fun PowerButton(on: Boolean, onClick: () -> Unit) {
                 Icon(
                     painter = painterResource(R.drawable.ic_power),
                     contentDescription = stringResource(R.string.toggle_blocking),
-                    modifier = Modifier.size(76.dp),
+                    modifier = Modifier
+                        .size(76.dp)
+                        .graphicsLayer { rotationZ = turn },
                 )
             }
         }

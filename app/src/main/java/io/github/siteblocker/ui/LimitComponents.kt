@@ -3,6 +3,8 @@ package io.github.siteblocker.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,6 +62,9 @@ import io.github.siteblocker.Limits
 import io.github.siteblocker.R
 import io.github.siteblocker.Usage
 import io.github.siteblocker.dns.Domains
+import kotlinx.coroutines.delay
+
+private const val QUOTE_EVERY_MS = 8_000L
 
 /** An action that loosens protection and so must be confirmed by holding a button. */
 class Confirm(val title: String, val message: String, val action: () -> Unit)
@@ -88,6 +95,9 @@ fun HoldToConfirmDialog(confirm: Confirm, seconds: Int, onDismiss: () -> Unit) {
     var holding by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
 
+    val quotes = rememberQuotes()
+    var quote by remember { mutableIntStateOf(nextQuote(-1, quotes.size)) }
+
     LaunchedEffect(holding) {
         if (holding) {
             val left = ((1f - progress.value) * seconds * 1000).toInt()
@@ -96,7 +106,15 @@ fun HoldToConfirmDialog(confirm: Confirm, seconds: Int, onDismiss: () -> Unit) {
             confirm.action()
             onDismiss()
         } else {
-            progress.snapTo(0f)
+            // Letting go starts over: the circle springs back to full.
+            progress.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
+        }
+    }
+    // A fresh quote every few seconds while holding, something to read during the wait.
+    LaunchedEffect(holding) {
+        while (holding) {
+            delay(QUOTE_EVERY_MS)
+            quote = nextQuote(quote, quotes.size)
         }
     }
 
@@ -123,7 +141,16 @@ fun HoldToConfirmDialog(confirm: Confirm, seconds: Int, onDismiss: () -> Unit) {
                     color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(20.dp))
+                AnimatedQuote(
+                    quotes = quotes,
+                    index = quote,
+                    color = colors.onSurface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 96.dp),
+                )
+                Spacer(Modifier.height(20.dp))
                 // The whole outlined area takes the touch, so the target doesn't shrink
                 // under the finger; only the filled circle inside does.
                 Box(

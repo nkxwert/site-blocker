@@ -8,12 +8,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.text.format.DateFormat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.siteblocker.MainActivity
 import io.github.siteblocker.R
 import io.github.siteblocker.dns.Domains
+import java.util.Date
 
 /** An ongoing countdown for each site the user has opened, with a "Lock now" button. */
 class SessionNotifier(private val context: Context) {
@@ -57,7 +59,9 @@ class SessionNotifier(private val context: Context) {
         .setSmallIcon(R.drawable.ic_stat_blocked)
         .setColor(ContextCompat.getColor(context, R.color.brand))
         .setContentTitle(context.getString(R.string.notif_open_title, Domains.display(rule)))
-        .setContentText(context.getString(R.string.notif_open_text))
+        .setContentText(
+            context.getString(R.string.notif_open_text, DateFormat.getTimeFormat(context).format(Date(until))),
+        )
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setSilent(true)

@@ -25,3 +25,30 @@ class LimitHelpersTest {
         assertEquals(0, minutesUp(0))
     }
 }
+
+class QuoteTest {
+    @Test
+    fun nextQuoteNeverRepeatsAndStaysInRange() {
+        val random = kotlin.random.Random(42)
+        var current = -1
+        repeat(500) {
+            val next = nextQuote(current, 20, random)
+            assertTrue(next in 0 until 20)
+            assertTrue(next != current)
+            current = next
+        }
+        assertEquals(0, nextQuote(0, 1))
+    }
+
+    /** Each language's texts and authors must pair up one to one. */
+    @Test
+    fun quoteArraysLineUp() {
+        for (dir in listOf("values", "values-ko")) {
+            val xml = java.io.File("src/main/res/$dir/quotes.xml").readText()
+            fun count(name: String) = Regex("<string-array name=\"$name\">(.*?)</string-array>", RegexOption.DOT_MATCHES_ALL)
+                .find(xml)!!.groupValues[1].split("<item>").size - 1
+            assertEquals(dir, count("quote_texts"), count("quote_authors"))
+            assertEquals(dir, 20, count("quote_texts"))
+        }
+    }
+}

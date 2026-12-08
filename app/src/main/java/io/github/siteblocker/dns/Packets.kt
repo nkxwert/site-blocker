@@ -28,6 +28,7 @@ object Packets {
     private const val TCP_SYN = 0x02
     private const val TCP_RST = 0x04
     private const val TCP_ACK = 0x10
+    private const val TYPE_OPT = 41
     private const val DNS_PORT = 53
 
     fun parseDnsQuery(packet: ByteArray, length: Int = packet.size): DnsQuery? {
@@ -115,6 +116,46 @@ object Packets {
         // UDP checksum left at 0, which IPv4 treats as "not computed".
         dnsPayload.copyInto(p, IPV4_HEADER + UDP_HEADER)
         return p
+    }
+
+    /**
+     * Lowers every record's TTL in the DNS message [dns] to at most [maxTtl] seconds,
+     * in place, so caches drop the answer soon. Used for sites opened for a limited
+     * time, so they close again promptly. Returns false if the message is malformed;
+     * it may then be partly rewritten, which is still a valid message.
+     */
+    fun clampTtl(dns: ByteArray, maxTtl: Int, length: Int = dns.size): Boolean {
+        if (length < 12) return false
+        var i = 12
+        repeat(u16(dns, 4)) {
+            i = skipName(dns, i, length) ?: return false
+            i += 4
+        }
+        val records = u16(dns, 6) + u16(dns, 8) + u16(dns, 10)
+        repeat(records) {
+            i = skipName(dns, i, length) ?: return false
+            if (i + 10 > length) return false
+            // The OPT pseudo-record (type 41) uses the TTL field for flags; leave it.
+            if (u16(dns, i) != TYPE_OPT && u32(dns, i + 4) > maxTtl) put32(dns, i + 4, maxTtl.toLong())
+            i += 10 + u16(dns, i + 8)
+            if (i > length) return false
+        }
+        return true
+    }
+
+    /** Offset just past the (possibly compressed) name at [start], or null if it runs off the end. */
+    private fun skipName(b: ByteArray, start: Int, length: Int): Int? {
+        var i = start
+        while (i < length) {
+            val len = b[i].toInt() and 0xFF
+            when {
+                len == 0 -> return i + 1
+                (len and 0xC0) == 0xC0 -> return if (i + 2 <= length) i + 2 else null
+                (len and 0xC0) != 0 -> return null
+                else -> i += 1 + len
+            }
+        }
+        return null
     }
 
     /**

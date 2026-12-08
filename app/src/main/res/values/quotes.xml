@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown when the power button or a hold-to-confirm button is pressed.
+     quote_texts and quote_authors must stay the same length and order. -->
+<resources>
+    <string-array name="quote_texts">
+        <item>Lost time is never found again.</item>
+        <item>Dost thou love life? Then do not squander time, for that\'s the stuff life is made of.</item>
+        <item>Never leave that till tomorrow which you can do today.</item>
+        <item>Well done is better than well said.</item>
+        <item>It is not that we have a short time to live, but that we waste a lot of it.</item>
+        <item>How we spend our days is, of course, how we spend our lives.</item>
+        <item>Until we can manage time, we can manage nothing else.</item>
+        <item>You will never find time for anything. If you want time you must make it.</item>
+        <item>The key is not to prioritize what\'s on your schedule, but to schedule your priorities.</item>
+        <item>Either you run the day or the day runs you.</item>
+        <item>Wherever you are, be all there.</item>
+        <item>To do two things at once is to do neither.</item>
+        <item>Our life is frittered away by detail. Simplify, simplify.</item>
+        <item>You can do anything, but not everything.</item>
+        <item>Nothing is particularly hard if you divide it into small jobs.</item>
+        <item>Almost everything will work again if you unplug it for a few minutes, including you.</item>
+        <item>Time and tide wait for no man.</item>
+        <item>A journey of a thousand miles begins with a single step.</item>
+        <item>Many a little makes a mickle.</item>
+        <item>Concentrate all your thoughts upon the work at hand. The sun\'s rays do not burn until brought to a focus.</item>
+    </string-array>
+    <string-array name="quote_authors">
+        <item>Benjamin Franklin</item>
+        <item>Benjamin Franklin</item>
+        <item>Benjamin Franklin</item>
+        <item>Benjamin Franklin</item>
+        <item>Seneca</item>
+        <item>Annie Dillard</item>
+        <item>Peter Drucker</item>
+        <item>Charles Buxton</item>
+        <item>Stephen Covey</item>
+        <item>Jim Rohn</item>
+        <item>Jim Elliot</item>
+        <item>Publilius Syrus</item>
+        <item>Henry David Thoreau</item>
+        <item>David Allen</item>
+        <item>Henry Ford</item>
+        <item>Anne Lamott</item>
+        <item>Proverb</item>
+        <item>Lao Tzu</item>
+        <item>Proverb</item>
+        <item>Alexander Graham Bell</item>
+    </string-array>
+</resources>

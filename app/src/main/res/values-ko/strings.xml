@@ -59,7 +59,7 @@
     <string name="channel_open">열어둔 사이트</string>
     <string name="channel_open_desc">시간 제한 사이트를 열었을 때 남은 시간 표시</string>
     <string name="notif_open_title">%1$s 열림</string>
-    <string name="notif_open_text">시간이 끝나면 다시 차단돼요</string>
+    <string name="notif_open_text">%1$s에 다시 차단돼요</string>
     <string name="lock_now">지금 잠그기</string>
     <string name="hold_button">길게 눌러 확인</string>
     <string name="hold_hint">누르고 있으면 원이 줄어들어요. 원이 다 사라지면 실행되고, 손을 떼면 처음부터 다시예요.</string>
@@ -111,4 +111,5 @@
     <plurals name="limits_nav_count">
         <item quantity="other">사이트 %1$d개에 시간 제한 중</item>
     </plurals>
+    <string name="still_blocked_by">%1$s은(는) %2$s의 관련 도메인이라 계속 차단돼요</string>
 </resources>

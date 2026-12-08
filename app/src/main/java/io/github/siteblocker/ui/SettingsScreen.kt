@@ -17,6 +17,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -24,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Box
@@ -41,7 +44,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.siteblocker.R
+import io.github.siteblocker.dns.Companions
 import io.github.siteblocker.dns.Domains
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,8 +71,22 @@ fun SettingsScreen(
         if (actions.onAdd(input)) input = "" else invalid = true
     }
 
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val stillBlocked = stringResource(R.string.still_blocked_by)
+    /** Removes [domain]; if another entry still covers it, says which, so it isn't a surprise. */
+    fun remove(domain: String) {
+        actions.onRemove(domain)
+        val rest = Companions.expand(state.domains - domain, state.blockRelated)
+        val coveredBy = Domains.matchingRule(domain, rest) ?: return
+        scope.launch {
+            snackbar.showSnackbar(stillBlocked.format(Domains.display(domain), Domains.display(coveredBy)))
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings), fontWeight = FontWeight.SemiBold) },
@@ -121,7 +140,7 @@ fun SettingsScreen(
                             companions = if (state.blockRelated) state.companions[domain] ?: 0 else 0,
                             limitMinutes = state.limits[domain],
                             onRemove = {
-                                guard(Confirm(removeTitle.format(Domains.display(it)), removeMessage) { actions.onRemove(it) })
+                                guard(Confirm(removeTitle.format(Domains.display(it)), removeMessage) { remove(it) })
                             },
                         )
                     }

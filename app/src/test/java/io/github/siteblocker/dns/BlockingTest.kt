@@ -84,3 +84,52 @@ class BlockingTest {
 
     private fun u16(b: ByteArray, o: Int) = ((b[o].toInt() and 0xFF) shl 8) or (b[o + 1].toInt() and 0xFF)
 }
+
+class TtlTest {
+    private fun u32(b: ByteArray, o: Int): Long =
+        ((b[o].toLong() and 0xFF) shl 24) or ((b[o + 1].toLong() and 0xFF) shl 16) or
+            ((b[o + 2].toLong() and 0xFF) shl 8) or (b[o + 3].toLong() and 0xFF)
+
+    /** Response for www.example.com: CNAME (TTL 3600) + A (TTL 300) + OPT, using name compression. */
+    private fun response(): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        fun b(vararg v: Int) = v.forEach { out.write(it) }
+        b(0x12, 0x34, 0x81, 0x80, 0, 1, 0, 2, 0, 0, 0, 1)
+        b(3); out.write("www".toByteArray()); b(7); out.write("example".toByteArray()); b(3); out.write("com".toByteArray()); b(0)
+        b(0, 1, 0, 1)
+        // CNAME www.example.com -> example.com, TTL 3600
+        b(0xC0, 12, 0, 5, 0, 1, 0, 0, 0x0E, 0x10, 0, 2, 0xC0, 16)
+        // A example.com 93.184.216.34, TTL 300
+        b(0xC0, 16, 0, 1, 0, 1, 0, 0, 0x01, 0x2C, 0, 4, 93, 184, 216, 34)
+        // OPT, "TTL" field holds flags 0x00008000 (DO bit)
+        b(0, 0, 41, 0x10, 0, 0, 0, 0x80, 0, 0, 0)
+        return out.toByteArray()
+    }
+
+    // Offsets: header 0-11, question 12-32, CNAME 33 (TTL at 39), A 47 (TTL at 53), OPT 63 (flags at 68).
+    @Test
+    fun clampsAnswerTtlsButNotOpt() {
+        val r = response()
+        assertEquals(3600L, u32(r, 39))
+        assertEquals(300L, u32(r, 53))
+        assertTrue(Packets.clampTtl(r, 30))
+        assertEquals(30L, u32(r, 39))
+        assertEquals(30L, u32(r, 53))
+        assertEquals(0x8000L, u32(r, 68))
+    }
+
+    @Test
+    fun keepsShorterTtls() {
+        val r = response()
+        assertTrue(Packets.clampTtl(r, 1000))
+        assertEquals(1000L, u32(r, 39))
+        assertEquals(300L, u32(r, 53))
+    }
+
+    @Test
+    fun rejectsTruncated() {
+        val r = response()
+        assertFalse(Packets.clampTtl(r, 30, length = 40))
+        assertFalse(Packets.clampTtl(ByteArray(5), 30))
+    }
+}
