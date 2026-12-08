@@ -6,8 +6,13 @@
 
 ## 기능
 
+- 홈 화면 가운데 큰 버튼으로 켜기/끄기, 사이트 추가·옵션은 설정 화면에서
 - 도메인 추가/삭제 (URL을 붙여넣어도 도메인만 추려서 저장)
 - 하위 도메인까지 차단 (`youtube.com` → `www.youtube.com`, `m.youtube.com` 포함)
+- **관련 도메인 함께 차단**: 유명 서비스는 앱 전용 도메인까지 막음 (`youtube.com` → `youtu.be`, `googlevideo.com`, `ytimg.com` …)
+- **DNS 우회 막기**: 브라우저 보안 DNS(DoH) 제공자 이름과 Firefox canary 도메인에 NXDOMAIN 응답, 8.8.8.8·1.1.1.1 같은 공용 DNS 주소를 VPN으로 끌어와 53번 질의는 필터링하고 DoH/DoT TCP 연결은 즉시 RST
+- 비공개 DNS가 호스트 이름 모드면 경고와 설정 바로가기
+- 재부팅·앱 업데이트 후 자동으로 다시 켜짐
 - 한글 도메인(IDN) 지원
 - 목록을 바꾸면 즉시 반영 (VPN을 다시 만들어 시스템 DNS 캐시를 비움)
 - 차단되면 알림으로 "youtube.com 차단됨 · SiteBlocker가 차단함"을 알려줌 (끌 수 있음)
@@ -58,14 +63,21 @@ app/src/main/java/io/github/siteblocker/
 ├── MainActivity.kt         # VPN 권한 요청, 서비스 시작/중지
 ├── BlocklistStore.kt       # 차단 목록·설정 저장소 (StateFlow + SharedPreferences)
 ├── BlockEvents.kt          # 사이트별 차단 횟수 / 마지막 차단 시각
+├── BootReceiver.kt         # 재부팅·업데이트 후 자동 재시작
+├── PrivateDns.kt           # 비공개 DNS(엄격 모드) 감지
 ├── dns/
 │   ├── Domains.kt          # 도메인 정리, 하위 도메인 매칭
-│   └── Packets.kt          # IPv4/UDP/DNS 파싱, NXDOMAIN 응답 생성
+│   ├── Companions.kt       # 서비스별 관련 도메인
+│   ├── Bypass.kt           # DoH 제공자, 공용 DNS 주소
+│   └── Packets.kt          # IPv4/UDP/DNS 파싱, NXDOMAIN 응답, TCP RST 생성
 ├── vpn/
 │   ├── BlockerVpnService.kt
 │   └── BlockNotifier.kt    # "OO 차단됨" 알림
 └── ui/
-    ├── MainScreen.kt       # Compose UI
+    ├── MainScreen.kt       # 화면 상태, 홈 ↔ 설정 전환
+    ├── HomeScreen.kt       # 가운데 전원 버튼
+    ├── SettingsScreen.kt   # 사이트 추가, 차단 강화 옵션, 알림
+    ├── Components.kt
     └── Theme.kt
 ```
 

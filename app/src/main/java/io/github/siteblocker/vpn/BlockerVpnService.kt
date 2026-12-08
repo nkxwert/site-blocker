@@ -11,6 +11,7 @@ import android.util.Log
 import io.github.siteblocker.BlockEvents
 import io.github.siteblocker.BlocklistStore
 import io.github.siteblocker.R
+import io.github.siteblocker.dns.Bypass
 import io.github.siteblocker.dns.DnsQuery
 import io.github.siteblocker.dns.Packets
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,9 @@ import java.util.concurrent.RejectedExecutionException
  * through this app. Every DNS query is read from the tun, blocked domains get an
  * NXDOMAIN reply, and the rest are forwarded to a real resolver over a socket
  * that is protect()-ed so it bypasses the VPN.
+ *
+ * With bypass protection on, well-known public resolver addresses are routed in
+ * too, so apps that hard-code 8.8.8.8 are filtered and DoH/DoT to them is refused.
  */
 class BlockerVpnService : VpnService() {
 
@@ -44,6 +48,7 @@ class BlockerVpnService : VpnService() {
         private const val TAG = "BlockerVpn"
         private const val VPN_ADDRESS = "192.0.2.2"
         private const val DNS_ADDRESS = "192.0.2.1"
+        private const val VPN_ADDRESS_V6 = "fd00:5b10:c4e2::2" // unique local address
         private const val UPSTREAM_TIMEOUT_MS = 4000
         private val UPSTREAMS: List<InetAddress> =
             listOf("1.1.1.1", "8.8.8.8").map { InetAddress.getByName(it) }
@@ -58,6 +63,7 @@ class BlockerVpnService : VpnService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            BlocklistStore.wantOn = false
             stopSession()
             stopSelf()
             return START_NOT_STICKY
@@ -71,6 +77,7 @@ class BlockerVpnService : VpnService() {
 
     override fun onRevoke() {
         // Another VPN took over, or the user disconnected from system settings.
+        BlocklistStore.wantOn = false
         stopSession()
         super.onRevoke()
     }
@@ -83,13 +90,19 @@ class BlockerVpnService : VpnService() {
 
     private fun startSession() {
         val iface = try {
-            Builder()
+            val builder = Builder()
                 .setSession(getString(R.string.app_name))
                 .addAddress(VPN_ADDRESS, 32)
                 .addDnsServer(DNS_ADDRESS)
                 .addRoute(DNS_ADDRESS, 32)
                 .setBlocking(false)
-                .establish()
+            if (BlocklistStore.blockBypass.value) {
+                // Catch apps that talk to public resolvers directly; see Bypass.
+                Bypass.DNS_IPV4.forEach { builder.addRoute(it, 32) }
+                builder.addAddress(VPN_ADDRESS_V6, 128)
+                Bypass.DNS_IPV6.forEach { builder.addRoute(it, 128) }
+            }
+            builder.establish()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to establish VPN", e)
             null
@@ -103,6 +116,7 @@ class BlockerVpnService : VpnService() {
         val previous = session
         session = Session(iface).also { it.start() }
         previous?.stop()
+        BlocklistStore.wantOn = true
         _running.value = true
     }
 
@@ -165,9 +179,18 @@ class BlockerVpnService : VpnService() {
         }
 
         private fun handlePacket(buffer: ByteArray, length: Int) {
-            // Anything that isn't a UDP DNS query (e.g. Private DNS probes on TCP 853)
-            // is dropped; the system then falls back to plain DNS.
-            val query = Packets.parseDnsQuery(buffer, length) ?: return
+            val query = Packets.parseDnsQuery(buffer, length)
+            if (query == null) {
+                // Not a UDP DNS query: a connection to a routed public resolver (DoH,
+                // DNS over TLS) or a Private DNS probe. Refuse TCP at once so the app
+                // falls back to plain DNS without waiting for a timeout; drop the rest.
+                Packets.buildTcpReset(buffer, length)?.let(::write)
+                return
+            }
+            if (BlocklistStore.blockBypass.value && Bypass.isDohHost(query.domain)) {
+                write(Packets.buildBlockedResponse(query))
+                return
+            }
             val rule = BlocklistStore.matchingRule(query.domain)
             if (rule != null) {
                 Log.d(TAG, "blocked ${query.domain}")

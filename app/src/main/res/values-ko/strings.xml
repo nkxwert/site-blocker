@@ -2,7 +2,6 @@
 <resources>
     <string name="status_on">차단 중</string>
     <string name="status_off">차단 꺼짐</string>
-    <string name="status_desc_off">켜면 목록에 있는 사이트가 열리지 않아요</string>
     <string name="dns_note">비공개 DNS(설정 → 연결)에 호스트 이름이 지정되어 있거나 브라우저가 자체 보안 DNS를 쓰면 차단이 우회될 수 있어요. 꺼짐 또는 자동으로 바꿔 주세요.</string>
     <string name="add_hint">사이트 추가 (예: youtube.com)</string>
     <string name="add">추가</string>
@@ -22,13 +21,33 @@
     <plurals name="notif_blocked_text">
         <item quantity="other">차단 목록에 있는 사이트라 SiteBlocker가 접속을 막았어요. (%1$d번째)</item>
     </plurals>
-    <plurals name="status_desc_on">
-        <item quantity="other">사이트 %1$d개를 모든 브라우저와 앱에서 막고 있어요</item>
-    </plurals>
     <plurals name="blocked_times">
         <item quantity="other">%1$d번 막음</item>
     </plurals>
     <plurals name="today_total">
         <item quantity="other">접속 %1$d번 막음</item>
     </plurals>
+    <string name="settings">설정</string>
+    <string name="back">뒤로</string>
+    <string name="toggle_blocking">차단 켜기/끄기</string>
+    <string name="home_desc_on">목록에 있는 사이트는 모든 브라우저와 앱에서 열리지 않아요</string>
+    <string name="home_desc_off">버튼을 눌러 차단을 시작하세요</string>
+    <string name="add_first_site">차단할 사이트 추가하기</string>
+    <plurals name="site_count">
+        <item quantity="other">사이트 %1$d개</item>
+    </plurals>
+    <plurals name="includes_related">
+        <item quantity="other">관련 도메인 %1$d개 포함</item>
+    </plurals>
+    <string name="section_strength">차단 강화</string>
+    <string name="section_notifications">알림</string>
+    <string name="related_title">관련 도메인도 함께 차단</string>
+    <string name="related_desc">서비스의 단축 링크와 영상 서버까지 막아요. 예: youtube.com → youtu.be, googlevideo.com</string>
+    <string name="bypass_title">DNS 우회 막기</string>
+    <string name="bypass_desc">브라우저의 보안 DNS와, 8.8.8.8 같은 공용 DNS에 직접 접속하는 앱을 막아요</string>
+    <string name="always_on_title">항상 차단 유지</string>
+    <string name="always_on_desc">VPN 설정에서 SiteBlocker의 \'상시 VPN\'과 \'VPN 없는 연결 차단\'을 켜세요</string>
+    <string name="private_dns_title">비공개 DNS 때문에 차단이 안 돼요</string>
+    <string name="private_dns_desc">비공개 DNS에 호스트 이름이 지정되어 있어 SiteBlocker를 거치지 않아요. 꺼짐 또는 자동으로 바꿔 주세요.</string>
+    <string name="private_dns_fix">설정 열기</string>
 </resources>

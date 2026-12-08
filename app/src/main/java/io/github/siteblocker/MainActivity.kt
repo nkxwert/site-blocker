@@ -1,6 +1,7 @@
 package io.github.siteblocker
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.VpnService
@@ -16,11 +17,13 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.siteblocker.ui.AppTheme
 import io.github.siteblocker.ui.MainScreen
+import io.github.siteblocker.ui.UiActions
 import io.github.siteblocker.vpn.BlockerVpnService
 
 class MainActivity : ComponentActivity() {
 
     private val notificationsAllowed = mutableStateOf(true)
+    private val privateDnsStrict = mutableStateOf(false)
 
     private val vpnPermission =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -39,9 +42,26 @@ class MainActivity : ComponentActivity() {
             AppTheme {
                 MainScreen(
                     notificationsAllowed = notificationsAllowed.value,
-                    onToggle = { enabled -> if (enabled) requestStart() else stopBlocker() },
-                    onListChanged = ::reloadIfRunning,
-                    onNotifyChanged = ::setNotify,
+                    privateDnsStrict = privateDnsStrict.value,
+                    actions = UiActions(
+                        onToggle = { enabled -> if (enabled) requestStart() else stopBlocker() },
+                        onAdd = { raw -> BlocklistStore.add(raw).also { if (it) reloadIfRunning() } },
+                        onRemove = { domain ->
+                            BlocklistStore.remove(domain)
+                            reloadIfRunning()
+                        },
+                        onNotifyChanged = ::setNotify,
+                        onBlockRelatedChanged = {
+                            BlocklistStore.setBlockRelated(it)
+                            reloadIfRunning()
+                        },
+                        onBlockBypassChanged = {
+                            BlocklistStore.setBlockBypass(it)
+                            reloadIfRunning() // routes change, so the VPN is rebuilt
+                        },
+                        onOpenPrivateDnsSettings = { PrivateDns.openSettings(this) },
+                        onOpenVpnSettings = ::openVpnSettings,
+                    ),
                 )
             }
         }
@@ -49,8 +69,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // The user may have changed notification access in system settings.
+        // The user may have changed these in system settings.
         refreshNotificationState()
+        privateDnsStrict.value = PrivateDns.isStrict(this)
     }
 
     private fun requestStart() {
@@ -95,6 +116,14 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshNotificationState() {
         notificationsAllowed.value = NotificationManagerCompat.from(this).areNotificationsEnabled()
+    }
+
+    private fun openVpnSettings() {
+        try {
+            startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS))
+        } catch (_: ActivityNotFoundException) {
+            startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+        }
     }
 
     private fun startBlocker() {

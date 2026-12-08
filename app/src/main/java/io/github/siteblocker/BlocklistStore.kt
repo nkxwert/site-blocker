@@ -2,35 +2,51 @@ package io.github.siteblocker
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.siteblocker.dns.Companions
 import io.github.siteblocker.dns.Domains
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Blocked domains, kept in memory for fast lookups and persisted to SharedPreferences. */
+/** Blocked domains and settings, kept in memory for fast lookups and persisted to SharedPreferences. */
 object BlocklistStore {
     private const val PREFS = "blocklist"
     private const val KEY_DOMAINS = "domains"
     private const val KEY_NOTIFY = "notify_on_block"
+    private const val KEY_RELATED = "block_related"
+    private const val KEY_BYPASS = "block_bypass"
+    private const val KEY_WANT_ON = "want_on"
 
     private lateinit var prefs: SharedPreferences
+
     private val _domains = MutableStateFlow<Set<String>>(emptySet())
+    /** The entries the user added. */
     val domains: StateFlow<Set<String>> = _domains.asStateFlow()
 
     private val _notifyOnBlock = MutableStateFlow(true)
-    /** Whether to post a "blocked by SiteBlocker" notification when a site is stopped. */
+    /** Post a "blocked by SiteBlocker" notification when a site is stopped. */
     val notifyOnBlock: StateFlow<Boolean> = _notifyOnBlock.asStateFlow()
+
+    private val _blockRelated = MutableStateFlow(true)
+    /** Also block each entry's companion domains (CDNs, short links); see [Companions]. */
+    val blockRelated: StateFlow<Boolean> = _blockRelated.asStateFlow()
+
+    private val _blockBypass = MutableStateFlow(true)
+    /** Shut secure-DNS and hard-coded public DNS bypasses; see [io.github.siteblocker.dns.Bypass]. */
+    val blockBypass: StateFlow<Boolean> = _blockBypass.asStateFlow()
+
+    /** Every blocked domain mapped to its entry; rebuilt whenever the list or [blockRelated] changes. */
+    @Volatile
+    private var effective: Map<String, String> = emptyMap()
 
     fun init(context: Context) {
         if (::prefs.isInitialized) return
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         _domains.value = prefs.getStringSet(KEY_DOMAINS, emptySet())?.toSet() ?: emptySet()
         _notifyOnBlock.value = prefs.getBoolean(KEY_NOTIFY, true)
-    }
-
-    fun setNotifyOnBlock(enabled: Boolean) {
-        _notifyOnBlock.value = enabled
-        prefs.edit().putBoolean(KEY_NOTIFY, enabled).apply()
+        _blockRelated.value = prefs.getBoolean(KEY_RELATED, true)
+        _blockBypass.value = prefs.getBoolean(KEY_BYPASS, true)
+        rebuild()
     }
 
     /** Returns false if [raw] isn't a valid domain. */
@@ -45,13 +61,38 @@ object BlocklistStore {
         BlockEvents.forget(domain)
     }
 
-    fun isBlocked(domain: String): Boolean = Domains.isBlocked(domain, _domains.value)
+    /** The entry that covers [domain] directly or through a companion, or null if it isn't blocked. */
+    fun matchingRule(domain: String): String? = Domains.matchingRule(domain, effective)
 
-    /** The blocklist entry that covers [domain], or null if it isn't blocked. */
-    fun matchingRule(domain: String): String? = Domains.matchingRule(domain, _domains.value)
+    /** How many extra domains [rule] blocks when [blockRelated] is on. */
+    fun companionCount(rule: String): Int = Companions.of(rule).size
+
+    fun setNotifyOnBlock(enabled: Boolean) = save(_notifyOnBlock, KEY_NOTIFY, enabled)
+
+    fun setBlockRelated(enabled: Boolean) {
+        save(_blockRelated, KEY_RELATED, enabled)
+        rebuild()
+    }
+
+    fun setBlockBypass(enabled: Boolean) = save(_blockBypass, KEY_BYPASS, enabled)
+
+    /** Whether the user last turned blocking on; used to restart it after a reboot or update. */
+    var wantOn: Boolean
+        get() = prefs.getBoolean(KEY_WANT_ON, false)
+        set(value) = prefs.edit().putBoolean(KEY_WANT_ON, value).apply()
+
+    private fun save(flow: MutableStateFlow<Boolean>, key: String, value: Boolean) {
+        flow.value = value
+        prefs.edit().putBoolean(key, value).apply()
+    }
 
     private fun update(set: Set<String>) {
         _domains.value = set
         prefs.edit().putStringSet(KEY_DOMAINS, set).apply()
+        rebuild()
+    }
+
+    private fun rebuild() {
+        effective = Companions.expand(_domains.value, _blockRelated.value)
     }
 }

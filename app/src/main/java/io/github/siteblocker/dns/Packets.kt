@@ -15,13 +15,19 @@ class DnsQuery(
 )
 
 /**
- * Minimal IPv4/UDP/DNS packet helpers. Only what the blocker needs:
- * parse an outgoing DNS query and build the matching reply packet.
+ * Minimal IPv4/UDP/TCP/DNS packet helpers. Only what the blocker needs:
+ * parse an outgoing DNS query and build the matching reply packet, and
+ * refuse TCP connections to addresses routed into the VPN.
  */
 object Packets {
     private const val IPV4_HEADER = 20
     private const val UDP_HEADER = 8
     private const val PROTO_UDP = 17
+    private const val PROTO_TCP = 6
+    private const val TCP_HEADER = 20
+    private const val TCP_SYN = 0x02
+    private const val TCP_RST = 0x04
+    private const val TCP_ACK = 0x10
     private const val DNS_PORT = 53
 
     fun parseDnsQuery(packet: ByteArray, length: Int = packet.size): DnsQuery? {
@@ -111,6 +117,57 @@ object Packets {
         return p
     }
 
+    /**
+     * For a TCP SYN in [packet], a RST+ACK sent back from the destination, so the app's
+     * connect() fails at once instead of timing out. Null for anything else.
+     */
+    fun buildTcpReset(packet: ByteArray, length: Int = packet.size): ByteArray? {
+        if (length < IPV4_HEADER + TCP_HEADER) return null
+        if (((packet[0].toInt() shr 4) and 0x0F) != 4) return null
+        val ihl = (packet[0].toInt() and 0x0F) * 4
+        if (ihl < IPV4_HEADER || length < ihl + TCP_HEADER) return null
+        if ((packet[9].toInt() and 0xFF) != PROTO_TCP) return null
+        if ((u16(packet, 6) and 0x3FFF) != 0) return null
+
+        val flags = packet[ihl + 13].toInt() and 0xFF
+        if ((flags and TCP_RST) != 0 || (flags and TCP_SYN) == 0) return null
+        val totalLength = minOf(u16(packet, 2), length)
+        val dataOffset = ((packet[ihl + 12].toInt() shr 4) and 0x0F) * 4
+        val payloadLength = maxOf(0, totalLength - ihl - dataOffset)
+        // A SYN uses one sequence number, plus any data sent with it.
+        val ack = (u32(packet, ihl + 4) + 1 + payloadLength) and 0xFFFFFFFFL
+
+        val p = ByteArray(IPV4_HEADER + TCP_HEADER)
+        p[0] = 0x45
+        put16(p, 2, p.size)
+        put16(p, 6, 0x4000)
+        p[8] = 64
+        p[9] = PROTO_TCP.toByte()
+        packet.copyInto(p, 12, 16, 20) // source = where the app was connecting
+        packet.copyInto(p, 16, 12, 16) // destination = the app
+        put16(p, 10, ipChecksum(p, 0, IPV4_HEADER))
+
+        val t = IPV4_HEADER
+        put16(p, t, u16(packet, ihl + 2))
+        put16(p, t + 2, u16(packet, ihl))
+        // Sequence number 0 (bytes t+4..t+7 stay zero).
+        put32(p, t + 8, ack)
+        p[t + 12] = (5 shl 4).toByte() // 20-byte header
+        p[t + 13] = (TCP_RST or TCP_ACK).toByte()
+        put16(p, t + 16, tcpChecksum(p, t, TCP_HEADER))
+        return p
+    }
+
+    /** TCP checksum over the IPv4 pseudo-header and the segment at [offset]. */
+    internal fun tcpChecksum(p: ByteArray, offset: Int, length: Int): Int {
+        val buf = ByteArray(12 + length + (length and 1))
+        p.copyInto(buf, 0, 12, 20) // source and destination address
+        buf[9] = PROTO_TCP.toByte()
+        put16(buf, 10, length)
+        p.copyInto(buf, 12, offset, offset + length)
+        return ipChecksum(buf, 0, buf.size)
+    }
+
     internal fun ipChecksum(b: ByteArray, offset: Int, length: Int): Int {
         var sum = 0L
         var i = offset
@@ -124,6 +181,14 @@ object Packets {
 
     private fun u16(b: ByteArray, o: Int): Int =
         ((b[o].toInt() and 0xFF) shl 8) or (b[o + 1].toInt() and 0xFF)
+
+    private fun u32(b: ByteArray, o: Int): Long =
+        (u16(b, o).toLong() shl 16) or u16(b, o + 2).toLong()
+
+    private fun put32(b: ByteArray, o: Int, v: Long) {
+        put16(b, o, (v shr 16).toInt() and 0xFFFF)
+        put16(b, o + 2, v.toInt() and 0xFFFF)
+    }
 
     private fun put16(b: ByteArray, o: Int, v: Int) {
         b[o] = (v shr 8).toByte()

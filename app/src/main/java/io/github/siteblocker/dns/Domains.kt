@@ -29,11 +29,20 @@ object Domains {
     fun isBlocked(domain: String, blocked: Set<String>): Boolean = matchingRule(domain, blocked) != null
 
     /** The entry of [blocked] that covers [domain] ("m.youtube.com" -> "youtube.com"), or null. */
-    fun matchingRule(domain: String, blocked: Set<String>): String? {
-        if (blocked.isEmpty()) return null
+    fun matchingRule(domain: String, blocked: Set<String>): String? =
+        if (blocked.isEmpty()) null else lookup(domain) { if (it in blocked) it else null }
+
+    /**
+     * Looks up [domain] and then each parent domain in [blocked], which maps a
+     * blocked domain to the entry it belongs to ("googlevideo.com" -> "youtube.com").
+     */
+    fun matchingRule(domain: String, blocked: Map<String, String>): String? =
+        if (blocked.isEmpty()) null else lookup(domain) { blocked[it] }
+
+    private inline fun lookup(domain: String, find: (String) -> String?): String? {
         var d = domain.lowercase().trimEnd('.')
         while (true) {
-            if (d in blocked) return d
+            find(d)?.let { return it }
             val dot = d.indexOf('.')
             if (dot < 0) return null
             d = d.substring(dot + 1)
