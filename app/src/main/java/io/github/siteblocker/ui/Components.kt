@@ -1,6 +1,17 @@
 package io.github.siteblocker.ui
 
 import android.text.format.DateUtils
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import io.github.siteblocker.SiteIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -177,22 +188,62 @@ fun NavRow(icon: Painter, title: String, description: String, onClick: () -> Uni
     }
 }
 
+/** Whether [SiteAvatar] fetches and shows real site icons; provided from the settings. */
+val LocalShowSiteIcons = staticCompositionLocalOf { false }
+
+/** The site's icon once loaded (or null), from [SiteIcons]. */
 @Composable
-fun SiteAvatar(domain: String, highlight: Boolean) {
+fun rememberSiteIcon(domain: String): ImageBitmap? {
+    val enabled = LocalShowSiteIcons.current
+    val context = LocalContext.current
+    var icon by remember(domain, enabled) { mutableStateOf(if (enabled) SiteIcons.cached(domain) else null) }
+    LaunchedEffect(domain, enabled) {
+        if (enabled && icon == null) icon = SiteIcons.load(context, domain)
+    }
+    return icon
+}
+
+@Composable
+fun SiteAvatar(domain: String, highlight: Boolean, size: Dp = 40.dp) {
     val colors = MaterialTheme.colorScheme
+    val icon = rememberSiteIcon(domain)
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(size)
             .clip(CircleShape)
-            .background(if (highlight) colors.primaryContainer else colors.surfaceContainerHigh),
+            .background(
+                when {
+                    icon != null -> Color.White
+                    highlight -> colors.primaryContainer
+                    else -> colors.surfaceContainerHigh
+                },
+            )
+            .then(if (highlight) Modifier.border(2.dp, colors.primary, CircleShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = Domains.display(domain).first().uppercase(),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = if (highlight) colors.onPrimaryContainer else colors.onSurfaceVariant,
-        )
+        Crossfade(targetState = icon, animationSpec = tween(250), label = "site-icon") { image ->
+            if (image != null) {
+                Image(
+                    bitmap = image,
+                    contentDescription = null,
+                    filterQuality = FilterQuality.High,
+                    modifier = Modifier
+                        .size(size * 0.6f)
+                        .clip(RoundedCornerShape(size * 0.12f)),
+                )
+            } else {
+                Text(
+                    text = Domains.display(domain).first().uppercase(),
+                    style = when {
+                        size < 24.dp -> MaterialTheme.typography.labelSmall
+                        size < 36.dp -> MaterialTheme.typography.labelLarge
+                        else -> MaterialTheme.typography.titleMedium
+                    },
+                    fontWeight = FontWeight.Bold,
+                    color = if (highlight) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

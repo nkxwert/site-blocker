@@ -4,7 +4,7 @@
     <string name="status_on">Blocking is on</string>
     <string name="status_off">Blocking is off</string>
     <string name="dns_note">If Private DNS (Settings → Network) is set to a provider hostname, or a browser uses its own secure DNS provider, blocking can be bypassed. Set them to Off or Automatic.</string>
-    <string name="add_hint">Add a site (e.g. youtube.com)</string>
+    <string name="add_hint">Name or address (e.g. YouTube)</string>
     <string name="add">Add</string>
     <string name="invalid_domain">Enter a valid domain</string>
     <string name="list_title">Blocked sites</string>
@@ -133,4 +133,7 @@
     <string name="lang_auto">Device</string>
     <string name="lang_ko" translatable="false">한국어</string>
     <string name="lang_en" translatable="false">English</string>
+    <string name="icons_title">Site icons</string>
+    <string name="icons_desc">Show each site\'s icon. Icons come from Google (or DuckDuckGo), which sees only the site\'s address</string>
+    <string name="suggest_popular">Popular</string>
 </resources>

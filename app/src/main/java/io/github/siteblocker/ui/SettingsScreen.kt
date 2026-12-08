@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.siteblocker.BlocklistStore
 import io.github.siteblocker.R
+import io.github.siteblocker.Sites
 import io.github.siteblocker.dns.Companions
 import io.github.siteblocker.dns.Domains
 import kotlinx.coroutines.launch
@@ -74,7 +75,10 @@ fun SettingsScreen(
         if (enabled) apply(true) else guard(Confirm(weakenTitle, weakenMessage) { apply(false) })
     }
     val submit: () -> Unit = {
-        if (actions.onAdd(input)) input = "" else invalid = true
+        // A name like "유튜브" isn't a domain, but the best suggestion for it is.
+        val added = actions.onAdd(input) ||
+            Sites.search(input, state.domains, limit = 1).firstOrNull()?.let { actions.onAdd(it.domain) } == true
+        if (added) input = "" else invalid = true
     }
 
     val snackbar = remember { SnackbarHostState() }
@@ -127,6 +131,14 @@ fun SettingsScreen(
                     },
                     onSubmit = submit,
                 )
+            }
+            item {
+                SiteSuggestions(input, state.domains) { site ->
+                    if (actions.onAdd(site.domain)) {
+                        input = ""
+                        invalid = false
+                    }
+                }
             }
             item {
                 Group(Modifier.animateContentSize()) {
@@ -200,6 +212,14 @@ fun SettingsScreen(
             item { SectionTitle(stringResource(R.string.section_display)) }
             item {
                 Group {
+                    SwitchRow(
+                        icon = painterResource(R.drawable.ic_globe),
+                        title = stringResource(R.string.icons_title),
+                        description = stringResource(R.string.icons_desc),
+                        checked = state.showIcons,
+                        onChange = actions.onShowIconsChanged,
+                    )
+                    RowDivider()
                     SwitchRow(
                         icon = rememberVectorPainter(Icons.Filled.Star),
                         title = stringResource(R.string.quotes_title),

@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,7 @@ data class UiState(
     val holdSeconds: Int = Limits.DEFAULT_HOLD_SECONDS,
     val showQuotes: Boolean = true,
     val quoteLang: String = BlocklistStore.QUOTES_AUTO,
+    val showIcons: Boolean = false,
 )
 
 class UiActions(
@@ -59,6 +61,7 @@ class UiActions(
     val onHoldSecondsChanged: (Int) -> Unit = {},
     val onShowQuotesChanged: (Boolean) -> Unit = {},
     val onQuoteLangChanged: (String) -> Unit = {},
+    val onShowIconsChanged: (Boolean) -> Unit = {},
 )
 
 /** Screens in navigation order; going to a higher one slides forward. */
@@ -84,6 +87,7 @@ fun MainScreen(notificationsAllowed: Boolean, privateDnsStrict: Boolean, actions
         holdSeconds = Limits.holdSeconds.collectAsState().value,
         showQuotes = BlocklistStore.showQuotes.collectAsState().value,
         quoteLang = BlocklistStore.quoteLang.collectAsState().value,
+        showIcons = BlocklistStore.showIcons.collectAsState().value,
     )
     AppContent(state, actions)
 }
@@ -100,38 +104,40 @@ fun AppContent(state: UiState, actions: UiActions, start: Screen = Screen.Home, 
     val guard: (Confirm) -> Unit = { if (state.holdSeconds <= 0) it.action() else pending = it }
     pending?.let { HoldToConfirmDialog(it, state.holdSeconds, state.showQuotes, state.quoteLang, onDismiss = { pending = null }) }
 
-    AnimatedContent(
-        targetState = screen,
-        transitionSpec = {
-            val forward = targetState.ordinal > initialState.ordinal
-            (slideInHorizontally { w -> if (forward) w / 4 else -w / 4 } + fadeIn()) togetherWith
-                (slideOutHorizontally { w -> if (forward) -w / 4 else w / 4 } + fadeOut())
-        },
-        label = "screen",
-    ) { current ->
-        when (current) {
-            Screen.Home -> HomeScreen(
-                state = state,
-                actions = actions,
-                onOpenSettings = { screen = Screen.Settings },
-                guard = guard,
-                now = now ?: rememberTickingNow(),
-            )
-            Screen.Settings -> SettingsScreen(
-                state = state,
-                actions = actions,
-                onBack = { screen = Screen.Home },
-                onOpenLimits = { screen = Screen.Limits },
-                guard = guard,
-            )
-            Screen.Limits -> LimitsScreen(
-                state = state,
-                actions = actions,
-                onBack = { screen = Screen.Settings },
-                guard = guard,
-                // Tick every second only while a countdown is on screen.
-                now = now ?: rememberTickingNow(if (state.usage.values.any { it.openUntil > 0 }) 1_000 else 30_000),
-            )
+    CompositionLocalProvider(LocalShowSiteIcons provides state.showIcons) {
+        AnimatedContent(
+            targetState = screen,
+            transitionSpec = {
+                val forward = targetState.ordinal > initialState.ordinal
+                (slideInHorizontally { w -> if (forward) w / 4 else -w / 4 } + fadeIn()) togetherWith
+                    (slideOutHorizontally { w -> if (forward) -w / 4 else w / 4 } + fadeOut())
+            },
+            label = "screen",
+        ) { current ->
+            when (current) {
+                Screen.Home -> HomeScreen(
+                    state = state,
+                    actions = actions,
+                    onOpenSettings = { screen = Screen.Settings },
+                    guard = guard,
+                    now = now ?: rememberTickingNow(),
+                )
+                Screen.Settings -> SettingsScreen(
+                    state = state,
+                    actions = actions,
+                    onBack = { screen = Screen.Home },
+                    onOpenLimits = { screen = Screen.Limits },
+                    guard = guard,
+                )
+                Screen.Limits -> LimitsScreen(
+                    state = state,
+                    actions = actions,
+                    onBack = { screen = Screen.Settings },
+                    guard = guard,
+                    // Tick every second only while a countdown is on screen.
+                    now = now ?: rememberTickingNow(if (state.usage.values.any { it.openUntil > 0 }) 1_000 else 30_000),
+                )
+            }
         }
     }
 }
