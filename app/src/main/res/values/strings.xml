@@ -175,4 +175,7 @@
     <string name="quotes_all_off">Turn all off</string>
     <string name="turn_on">Turn on</string>
     <string name="home_desc_block_all">Everything except your allow list is blocked, in every browser and app</string>
+    <string name="restricted_title">Block illegal &amp; adult sites</string>
+    <string name="restricted_desc">Always blocks pirate webtoon, video and torrent sites and adult sites, even at new addresses. Time limits can\'t open them. Uses family DNS while on</string>
+    <string name="bypass_desc_forced">Always on while illegal &amp; adult sites are blocked</string>
 </resources>

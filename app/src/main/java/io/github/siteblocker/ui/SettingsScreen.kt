@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -190,6 +191,14 @@ fun SettingsScreen(
             item {
                 Group {
                     SwitchRow(
+                        icon = rememberVectorPainter(Icons.Filled.Warning),
+                        title = stringResource(R.string.restricted_title),
+                        description = stringResource(R.string.restricted_desc),
+                        checked = state.restricted,
+                        onChange = { weaken(it, actions.onRestrictedChanged) },
+                    )
+                    RowDivider()
+                    SwitchRow(
                         icon = rememberVectorPainter(Icons.Filled.Share),
                         title = stringResource(R.string.related_title),
                         description = stringResource(R.string.related_desc),
@@ -200,9 +209,12 @@ fun SettingsScreen(
                     SwitchRow(
                         icon = rememberVectorPainter(Icons.Filled.Lock),
                         title = stringResource(R.string.bypass_title),
-                        description = stringResource(R.string.bypass_desc),
-                        checked = state.blockBypass,
-                        onChange = { weaken(it, actions.onBlockBypassChanged) },
+                        description = stringResource(
+                            if (state.restricted) R.string.bypass_desc_forced else R.string.bypass_desc,
+                        ),
+                        // Illegal and adult blocking can't work with the bypass open, so it stays on.
+                        checked = state.blockBypass || state.restricted,
+                        onChange = { if (!state.restricted) weaken(it, actions.onBlockBypassChanged) },
                     )
                     RowDivider()
                     NavRow(

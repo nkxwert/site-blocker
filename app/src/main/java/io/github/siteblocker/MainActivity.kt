@@ -64,6 +64,10 @@ class MainActivity : ComponentActivity() {
             onRemoveQuote = QuoteStore::remove,
             onBuiltInQuoteShown = QuoteStore::setBuiltInShown,
             onHiddenQuotesChanged = QuoteStore::setHidden,
+            onRestrictedChanged = {
+                BlocklistStore.setRestricted(it)
+                reloadIfRunning() // DNS servers and routes change
+            },
             onBlockAllChanged = {
                 BlocklistStore.setBlockAll(it)
                 reloadIfRunning()

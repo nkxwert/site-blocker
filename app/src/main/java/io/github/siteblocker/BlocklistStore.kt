@@ -22,6 +22,7 @@ object BlocklistStore {
     private const val KEY_ICONS = "show_icons"
     private const val KEY_BLOCK_ALL = "block_all"
     private const val KEY_ALLOWED = "allowed"
+    private const val KEY_RESTRICTED = "block_restricted"
 
     /** Quote language choices: follow the device, or always Korean / English. */
     const val QUOTES_AUTO = "auto"
@@ -61,6 +62,15 @@ object BlocklistStore {
     @Volatile
     private var allowedEffective: Map<String, String> = emptyMap()
 
+    private val _restricted = MutableStateFlow(false)
+    /** Always block illegal and adult sites; see [io.github.siteblocker.dns.Restricted]. */
+    val restricted: StateFlow<Boolean> = _restricted.asStateFlow()
+
+    /** Bypass protection is on, either by itself or because [restricted] needs it. */
+    val shutBypass: Boolean get() = _blockBypass.value || _restricted.value
+
+    fun setRestricted(enabled: Boolean) = save(_restricted, KEY_RESTRICTED, enabled)
+
     private val _showIcons = MutableStateFlow(true)
     /** Fetch and show site icons; see [SiteIcons]. */
     val showIcons: StateFlow<Boolean> = _showIcons.asStateFlow()
@@ -84,6 +94,7 @@ object BlocklistStore {
         _showIcons.value = prefs.getBoolean(KEY_ICONS, true)
         _quoteLang.value = prefs.getString(KEY_QUOTE_LANG, null)?.takeIf { it in QUOTE_LANGS } ?: QUOTES_AUTO
         _blockAll.value = prefs.getBoolean(KEY_BLOCK_ALL, false)
+        _restricted.value = prefs.getBoolean(KEY_RESTRICTED, false)
         _allowed.value = prefs.getStringSet(KEY_ALLOWED, emptySet())?.toSet() ?: emptySet()
         rebuild()
         rebuildAllowed()

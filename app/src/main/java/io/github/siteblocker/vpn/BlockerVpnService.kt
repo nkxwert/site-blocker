@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.os.ParcelFileDescriptor
 import android.system.ErrnoException
@@ -18,7 +19,9 @@ import io.github.siteblocker.Limits
 import io.github.siteblocker.R
 import io.github.siteblocker.dns.Bypass
 import io.github.siteblocker.dns.Packets
+import io.github.siteblocker.dns.Restricted
 import io.github.siteblocker.dns.TcpDns
+import io.github.siteblocker.dns.Visits
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -100,6 +103,7 @@ class BlockerVpnService : VpnService() {
         LinkedBlockingQueue(256),
     ).apply { allowCoreThreadTimeOut(true) }
     private lateinit var upstreams: Upstreams
+    private val powerManager by lazy { getSystemService(PowerManager::class.java) }
     @Volatile
     private var session: Session? = null
     private var dnsTurn = 0
@@ -165,7 +169,7 @@ class BlockerVpnService : VpnService() {
                 .setMtu(MTU)
             // Route both, so queries already sent to the previous address still arrive.
             DNS_ADDRESSES.forEach { builder.addRoute(it, 32) }
-            if (BlocklistStore.blockBypass.value) {
+            if (BlocklistStore.shutBypass) {
                 // Catch apps that talk to public resolvers directly; see Bypass.
                 Bypass.DNS_IPV4.forEach { builder.addRoute(it, 32) }
                 builder.addAddress(VPN_ADDRESS_V6, 128)
@@ -266,7 +270,12 @@ class BlockerVpnService : VpnService() {
      * query that gets no answer is told SERVFAIL, so the connection doesn't hang.
      */
     private fun answer(payload: ByteArray, domain: String, questionEnd: Int, overTcp: Boolean, reply: (ByteArray) -> Unit) {
-        if (BlocklistStore.blockBypass.value && Bypass.isDohHost(domain)) {
+        if (BlocklistStore.restricted.value && Restricted.matches(domain)) {
+            // Illegal and adult sites: no time limit or allow list opens them.
+            reply(Packets.blockedDns(payload, questionEnd))
+            return
+        }
+        if (BlocklistStore.shutBypass && Bypass.isDohHost(domain)) {
             reply(Packets.blockedDns(payload, questionEnd))
             return
         }
@@ -287,6 +296,9 @@ class BlockerVpnService : VpnService() {
         if (rule != null) {
             Log.d(TAG, "blocked $domain")
             reply(Packets.blockedDns(payload, questionEnd))
+            // Only a likely visit, with the screen on, is counted and notified;
+            // embeds, SDKs and background sync are blocked quietly.
+            if (!Visits.isVisit(domain, rule) || !powerManager.isInteractive) return
             val attempt = BlockEvents.record(rule)
             if (attempt != null) {
                 History.recordBlock(rule)
@@ -318,7 +330,7 @@ class BlockerVpnService : VpnService() {
      * Returns the DNS answer, or null if no resolver answered in time.
      */
     private fun forward(query: ByteArray, domain: String, maxTtl: Int?): ByteArray? {
-        val servers = upstreams.servers()
+        val servers = upstreams.servers(family = BlocklistStore.restricted.value)
         val response = receiveBuffer.get()!!
         try {
             DatagramSocket().use { socket ->

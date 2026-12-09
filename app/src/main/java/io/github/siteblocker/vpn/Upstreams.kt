@@ -21,6 +21,13 @@ class Upstreams(context: Context) {
     companion object {
         private val FALLBACK: List<InetAddress> =
             listOf("1.1.1.1", "8.8.8.8").map { InetAddress.getByName(it) }
+        /**
+         * Resolvers that answer adult and malware sites with 0.0.0.0: Cloudflare
+         * for Families, then CleanBrowsing's adult filter. Used instead of the
+         * network's DNS while illegal and adult sites are blocked.
+         */
+        private val FAMILY: List<InetAddress> =
+            listOf("1.1.1.3", "1.0.0.3", "185.228.168.10", "185.228.169.11").map { InetAddress.getByName(it) }
         private const val CACHE_MS = 60_000L
         private const val MAX_NETWORK_SERVERS = 2
     }
@@ -64,7 +71,8 @@ class Upstreams(context: Context) {
         registered = false
     }
 
-    fun servers(): List<InetAddress> {
+    fun servers(family: Boolean = false): List<InetAddress> {
+        if (family) return FAMILY
         val now = SystemClock.elapsedRealtime()
         cached?.let { if (now - cachedAt < CACHE_MS) return it }
         val list = (networkServers().take(MAX_NETWORK_SERVERS) + FALLBACK).distinct()

@@ -50,6 +50,7 @@ data class UiState(
     val customQuotes: List<UserQuote> = emptyList(),
     val hiddenQuotes: Set<Int> = emptySet(),
     val blockAll: Boolean = false,
+    val restricted: Boolean = false,
     val allowed: Set<String> = emptySet(),
     val todayBlocks: Int = 0,
     val history: Map<Long, DayRecord> = emptyMap(),
@@ -77,6 +78,7 @@ class UiActions(
     val onBuiltInQuoteShown: (index: Int, shown: Boolean) -> Unit = { _, _ -> },
     val onHiddenQuotesChanged: (Set<Int>) -> Unit = {},
     val onBlockAllChanged: (Boolean) -> Unit = {},
+    val onRestrictedChanged: (Boolean) -> Unit = {},
     val onAllow: (String) -> Boolean = { false },
     val onDisallow: (String) -> Unit = {},
 )
@@ -109,6 +111,7 @@ fun MainScreen(notificationsAllowed: Boolean, privateDnsStrict: Boolean, actions
         customQuotes = QuoteStore.custom.collectAsState().value,
         hiddenQuotes = QuoteStore.hidden.collectAsState().value,
         blockAll = BlocklistStore.blockAll.collectAsState().value,
+        restricted = BlocklistStore.restricted.collectAsState().value,
         allowed = BlocklistStore.allowed.collectAsState().value,
         history = history,
         todayBlocks = history[History.dayOf(System.currentTimeMillis())]?.totalBlocks ?: 0,

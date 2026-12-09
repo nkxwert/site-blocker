@@ -157,4 +157,7 @@
     <string name="quotes_all_off">모두 끄기</string>
     <string name="turn_on">켜기</string>
     <string name="home_desc_block_all">허용 목록 밖의 모든 사이트와 앱 접속이 막혀요</string>
+    <string name="restricted_title">불법·성인 사이트 차단</string>
+    <string name="restricted_desc">불법 웹툰·영상·토렌트와 성인 사이트를 항상 막아요. 주소가 바뀌어도 막고, 사용 시간으로도 못 열어요. 켜면 가족용 DNS를 써요</string>
+    <string name="bypass_desc_forced">불법·성인 사이트 차단이 켜져 있어서 항상 켜져 있어요</string>
 </resources>
