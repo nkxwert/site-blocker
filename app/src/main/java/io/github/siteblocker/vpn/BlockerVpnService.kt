@@ -1,6 +1,8 @@
 package io.github.siteblocker.vpn
 
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.net.VpnService
 import android.os.Handler
 import android.os.Looper
@@ -12,6 +14,7 @@ import android.system.Os
 import android.system.OsConstants
 import android.system.StructPollfd
 import android.util.Log
+import io.github.siteblocker.Apps
 import io.github.siteblocker.BlockEvents
 import io.github.siteblocker.BlocklistStore
 import io.github.siteblocker.History
@@ -91,6 +94,10 @@ class BlockerVpnService : VpnService() {
 
         private val _running = MutableStateFlow(false)
         val running: StateFlow<Boolean> = _running.asStateFlow()
+
+        private val _lockdown = MutableStateFlow(false)
+        /** "Block connections without VPN" is on; excluded apps then have no network at all. */
+        val lockdown: StateFlow<Boolean> = _lockdown.asStateFlow()
     }
 
     // Threads for forwarding allowed queries; they exit after 30 s idle, so none
@@ -175,6 +182,7 @@ class BlockerVpnService : VpnService() {
                 builder.addAddress(VPN_ADDRESS_V6, 128)
                 Bypass.DNS_IPV6.forEach { builder.addRoute(it, 128) }
             }
+            excludeApps(builder)
             builder.establish()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to establish VPN", e)
@@ -203,7 +211,27 @@ class BlockerVpnService : VpnService() {
         previous?.stop()
         BlocklistStore.wantOn = true
         _running.value = true
+        _lockdown.value = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && isLockdownEnabled
         refreshSessions()
+    }
+
+    /**
+     * Lets the user's excepted apps (banking, games that refuse VPNs) skip the VPN.
+     * Browsers and protected apps are checked again here, so a stale or edited
+     * list can't open a hole.
+     */
+    private fun excludeApps(builder: Builder) {
+        val excluded = BlocklistStore.excludedApps.value
+        if (excluded.isEmpty()) return
+        val browsers = Apps.browsers(this)
+        for (pkg in excluded) {
+            if (Apps.isProtected(pkg, browsers, packageName)) continue
+            try {
+                builder.addDisallowedApplication(pkg)
+            } catch (_: PackageManager.NameNotFoundException) {
+                // Uninstalled since; nothing to exclude.
+            }
+        }
     }
 
     private fun stopSession() {

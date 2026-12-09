@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
@@ -66,6 +67,7 @@ fun SettingsScreen(
     onOpenLimits: () -> Unit,
     onOpenQuotes: () -> Unit,
     guard: (Confirm) -> Unit,
+    onOpenApps: () -> Unit = {},
 ) {
     var input by rememberSaveable { mutableStateOf("") }
     var invalid by remember { mutableStateOf(false) }
@@ -215,6 +217,17 @@ fun SettingsScreen(
                         // Illegal and adult blocking can't work with the bypass open, so it stays on.
                         checked = state.blockBypass || state.restricted,
                         onChange = { if (!state.restricted) weaken(it, actions.onBlockBypassChanged) },
+                    )
+                    RowDivider()
+                    NavRow(
+                        icon = rememberVectorPainter(Icons.Filled.AccountBox),
+                        title = stringResource(R.string.apps_title),
+                        description = if (state.excludedApps.isEmpty()) {
+                            stringResource(R.string.apps_nav_desc)
+                        } else {
+                            pluralStringResource(R.plurals.apps_nav_count, state.excludedApps.size, state.excludedApps.size)
+                        },
+                        onClick = onOpenApps,
                     )
                     RowDivider()
                     NavRow(

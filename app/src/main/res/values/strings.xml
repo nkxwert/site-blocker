@@ -178,4 +178,22 @@
     <string name="restricted_title">Block illegal &amp; adult sites</string>
     <string name="restricted_desc">Always blocks pirate webtoon, video and torrent sites and adult sites, even at new addresses. Time limits can\'t open them. Uses family DNS while on</string>
     <string name="bypass_desc_forced">Always on while illegal &amp; adult sites are blocked</string>
+    <string name="apps_title">VPN exceptions</string>
+    <string name="apps_nav_desc">Let banking apps and games that refuse to run on a VPN skip it</string>
+    <string name="apps_intro">Apps here skip the VPN, so they open without “turn off your VPN” warnings. Sites aren\'t blocked inside them.</string>
+    <string name="apps_lockdown_warning">“Block connections without VPN” is on in system settings, so excepted apps have no internet. Turn it off to use them.</string>
+    <string name="apps_excluded_title">Excepted apps</string>
+    <string name="apps_excluded_empty">None yet. Pick an app below to add it.</string>
+    <string name="apps_add_title">Add an app</string>
+    <string name="apps_search_hint">Search apps</string>
+    <string name="apps_none_found">No apps to add</string>
+    <string name="apps_protected_note">Browsers, commonly blocked apps like YouTube and Instagram, and apps that open web pages like KakaoTalk and Naver can\'t be excepted.</string>
+    <string name="apps_confirm_title">Add an exception</string>
+    <string name="apps_confirm_message">Sites won\'t be blocked inside %1$s.</string>
+    <string name="apps_remove">Remove exception</string>
+    <string name="apps_add">Add exception</string>
+    <plurals name="apps_nav_count">
+        <item quantity="one">%d app skips the VPN</item>
+        <item quantity="other">%d apps skip the VPN</item>
+    </plurals>
 </resources>

@@ -51,6 +51,9 @@ data class UiState(
     val hiddenQuotes: Set<Int> = emptySet(),
     val blockAll: Boolean = false,
     val restricted: Boolean = false,
+    val excludedApps: Set<String> = emptySet(),
+    /** "Block connections without VPN" is on in the system settings. */
+    val lockdown: Boolean = false,
     val allowed: Set<String> = emptySet(),
     val todayBlocks: Int = 0,
     val history: Map<Long, DayRecord> = emptyMap(),
@@ -79,12 +82,13 @@ class UiActions(
     val onHiddenQuotesChanged: (Set<Int>) -> Unit = {},
     val onBlockAllChanged: (Boolean) -> Unit = {},
     val onRestrictedChanged: (Boolean) -> Unit = {},
+    val onAppExcluded: (pkg: String, excluded: Boolean) -> Unit = { _, _ -> },
     val onAllow: (String) -> Boolean = { false },
     val onDisallow: (String) -> Unit = {},
 )
 
 /** Screens in navigation order; going to a higher one slides forward. */
-enum class Screen { Home, History, Settings, Limits, Quotes }
+enum class Screen { Home, History, Settings, Limits, Quotes, Apps }
 
 /** Collects the live state from the stores and shows the app. */
 @Composable
@@ -112,6 +116,8 @@ fun MainScreen(notificationsAllowed: Boolean, privateDnsStrict: Boolean, actions
         hiddenQuotes = QuoteStore.hidden.collectAsState().value,
         blockAll = BlocklistStore.blockAll.collectAsState().value,
         restricted = BlocklistStore.restricted.collectAsState().value,
+        excludedApps = BlocklistStore.excludedApps.collectAsState().value,
+        lockdown = BlockerVpnService.lockdown.collectAsState().value,
         allowed = BlocklistStore.allowed.collectAsState().value,
         history = history,
         todayBlocks = history[History.dayOf(System.currentTimeMillis())]?.totalBlocks ?: 0,
@@ -124,7 +130,7 @@ fun AppContent(state: UiState, actions: UiActions, start: Screen = Screen.Home, 
     var screen by rememberSaveable { mutableStateOf(start) }
     BackHandler(enabled = screen != Screen.Home) {
         screen = when (screen) {
-            Screen.Limits, Screen.Quotes -> Screen.Settings
+            Screen.Limits, Screen.Quotes, Screen.Apps -> Screen.Settings
             else -> Screen.Home
         }
     }
@@ -160,12 +166,19 @@ fun AppContent(state: UiState, actions: UiActions, start: Screen = Screen.Home, 
                     onBack = { screen = Screen.Home },
                     onOpenLimits = { screen = Screen.Limits },
                     onOpenQuotes = { screen = Screen.Quotes },
+                    onOpenApps = { screen = Screen.Apps },
                     guard = guard,
                 )
                 Screen.History -> HistoryScreen(
                     history = state.history,
                     onBack = { screen = Screen.Home },
                     today = History.dayOf(now ?: System.currentTimeMillis()),
+                )
+                Screen.Apps -> AppsScreen(
+                    state = state,
+                    actions = actions,
+                    onBack = { screen = Screen.Settings },
+                    guard = guard,
                 )
                 Screen.Quotes -> QuotesScreen(
                     state = state,

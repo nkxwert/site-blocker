@@ -64,6 +64,10 @@ class MainActivity : ComponentActivity() {
             onRemoveQuote = QuoteStore::remove,
             onBuiltInQuoteShown = QuoteStore::setBuiltInShown,
             onHiddenQuotesChanged = QuoteStore::setHidden,
+            onAppExcluded = { pkg, excluded ->
+                BlocklistStore.setAppExcluded(pkg, excluded)
+                reloadIfRunning() // the VPN's app list is fixed when it is built
+            },
             onRestrictedChanged = {
                 BlocklistStore.setRestricted(it)
                 reloadIfRunning() // DNS servers and routes change

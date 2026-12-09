@@ -160,4 +160,21 @@
     <string name="restricted_title">불법·성인 사이트 차단</string>
     <string name="restricted_desc">불법 웹툰·영상·토렌트와 성인 사이트를 항상 막아요. 주소가 바뀌어도 막고, 사용 시간으로도 못 열어요. 켜면 가족용 DNS를 써요</string>
     <string name="bypass_desc_forced">불법·성인 사이트 차단이 켜져 있어서 항상 켜져 있어요</string>
+    <string name="apps_title">VPN 예외 앱</string>
+    <string name="apps_nav_desc">VPN이 켜져 있으면 안 열리는 은행·게임 앱을 VPN에서 빼요</string>
+    <string name="apps_intro">여기 넣은 앱은 VPN을 거치지 않아서 “VPN을 꺼 주세요” 같은 경고 없이 열려요. 대신 그 앱 안에서는 차단이 적용되지 않아요.</string>
+    <string name="apps_lockdown_warning">시스템 설정에서 “VPN 없는 연결 차단”이 켜져 있어서 예외 앱은 인터넷을 쓸 수 없어요. 예외 앱을 쓰려면 그 옵션을 꺼 주세요.</string>
+    <string name="apps_excluded_title">예외 앱</string>
+    <string name="apps_excluded_empty">아직 없어요. 아래에서 앱을 골라 추가하세요.</string>
+    <string name="apps_add_title">앱 추가</string>
+    <string name="apps_search_hint">앱 이름 검색</string>
+    <string name="apps_none_found">추가할 수 있는 앱이 없어요</string>
+    <string name="apps_protected_note">브라우저, 유튜브·인스타그램 같은 자주 막는 앱, 카카오톡·네이버처럼 웹페이지를 여는 앱은 예외로 넣을 수 없어요.</string>
+    <string name="apps_confirm_title">예외 앱 추가</string>
+    <string name="apps_confirm_message">%1$s 안에서는 사이트 차단이 적용되지 않아요.</string>
+    <string name="apps_remove">예외에서 빼기</string>
+    <string name="apps_add">예외에 추가</string>
+    <plurals name="apps_nav_count">
+        <item quantity="other">앱 %d개가 VPN을 거치지 않아요</item>
+    </plurals>
 </resources>

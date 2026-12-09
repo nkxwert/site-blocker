@@ -23,6 +23,7 @@ object BlocklistStore {
     private const val KEY_BLOCK_ALL = "block_all"
     private const val KEY_ALLOWED = "allowed"
     private const val KEY_RESTRICTED = "block_restricted"
+    private const val KEY_EXCLUDED_APPS = "excluded_apps"
 
     /** Quote language choices: follow the device, or always Korean / English. */
     const val QUOTES_AUTO = "auto"
@@ -71,6 +72,16 @@ object BlocklistStore {
 
     fun setRestricted(enabled: Boolean) = save(_restricted, KEY_RESTRICTED, enabled)
 
+    private val _excludedApps = MutableStateFlow<Set<String>>(emptySet())
+    /** Packages whose traffic skips the VPN, for apps that refuse to run on one; see [Apps]. */
+    val excludedApps: StateFlow<Set<String>> = _excludedApps.asStateFlow()
+
+    fun setAppExcluded(pkg: String, excluded: Boolean) {
+        val set = if (excluded) _excludedApps.value + pkg else _excludedApps.value - pkg
+        _excludedApps.value = set
+        prefs.edit().putStringSet(KEY_EXCLUDED_APPS, set).apply()
+    }
+
     private val _showIcons = MutableStateFlow(true)
     /** Fetch and show site icons; see [SiteIcons]. */
     val showIcons: StateFlow<Boolean> = _showIcons.asStateFlow()
@@ -95,6 +106,7 @@ object BlocklistStore {
         _quoteLang.value = prefs.getString(KEY_QUOTE_LANG, null)?.takeIf { it in QUOTE_LANGS } ?: QUOTES_AUTO
         _blockAll.value = prefs.getBoolean(KEY_BLOCK_ALL, false)
         _restricted.value = prefs.getBoolean(KEY_RESTRICTED, false)
+        _excludedApps.value = prefs.getStringSet(KEY_EXCLUDED_APPS, emptySet())?.toSet() ?: emptySet()
         _allowed.value = prefs.getStringSet(KEY_ALLOWED, emptySet())?.toSet() ?: emptySet()
         rebuild()
         rebuildAllowed()
